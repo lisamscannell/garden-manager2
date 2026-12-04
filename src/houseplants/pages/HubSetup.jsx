@@ -152,17 +152,19 @@ function AddHubSteps() {
       <li className="hp-step">
         <h3 className="hp-step-title">Pick your home WiFi</h3>
         <p>
-          A setup page may open by itself; if it doesn't, go to <strong>192.168.4.1</strong> in your browser. Tap
-          Configure WiFi, choose your home network, type its password and save. The hub only works with
+          A setup page may open by itself; if it doesn't, open{' '}
+          {/* New tab, so these steps stay open behind it */}
+          <a href="http://192.168.4.1" target="_blank" rel="noreferrer">192.168.4.1</a>. Tap Choose
+          your WiFi, tap your home network, type its password and tap Connect. The hub only works with
           2.4 GHz WiFi, so if your network shows up twice, pick the one without "5G".
         </p>
       </li>
       <li className="hp-step">
         <h3 className="hp-step-title">Wait for it here</h3>
         <p>
-          The setup page may stay on "Saving credentials": that's normal, the hub has closed its setup
-          network to join yours. Your phone goes back to your normal WiFi, and the hub shows up on this
-          page within a minute or two. Then name it after its room and set up its probes.
+          The setup page says it's connecting and then stops updating: that's normal, the hub has closed
+          its setup network to join yours. Your phone goes back to your normal WiFi, and the hub shows up
+          on this page within a minute or two. Then name it after its room and set up its probes.
         </p>
       </li>
     </ol>
