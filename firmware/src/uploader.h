@@ -27,3 +27,7 @@ long postLive(const int16_t *mv);      // one live-mode probe sample, never stor
 // When the server last answered (Unix seconds, 0 = not yet). Each answer
 // also updates the screen's plant list.
 uint32_t lastContact();
+
+// If the hub is on WiFi but nothing has got through for afterMs, drop and
+// rejoin WiFi. Called from the main loop and while waiting for the time.
+void rejoinIfStuck(uint32_t afterMs);

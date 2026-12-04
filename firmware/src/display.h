@@ -2,7 +2,10 @@
 #include <stdint.h>
 
 // The hub's small screen: its plants with moisture bars, thirstiest first,
-// four to a page, under a status line (room name, page, WiFi, last upload).
+// four to a page, under a status line (room name, page, WiFi, last upload);
+// and two unnumbered info pages: home (light, humidity, temperature), where it
+// starts, and the hub (ID, firmware, uptime, IP, WiFi). Holding the button
+// switches between the info pages and the plants.
 
 enum PlantStatus : uint8_t { STATUS_NEEDS_WATER, STATUS_WATER_SOON, STATUS_OK, STATUS_NO_DATA };
 

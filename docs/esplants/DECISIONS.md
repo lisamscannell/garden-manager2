@@ -290,8 +290,9 @@ Same format as `.context/DECISIONS.md`. Fold these in when handing the feature o
 
 **Decision**:
 - Every telemetry reply (uploads and minute check-ins) carries the hub's room `name` and its `plants` (`name`, `pct`, `status`, `days`), sorted thirstiest first with the same comparator as the plant list (`byThirst`). The hub just draws them, so a rename or assignment shows on the screen within a minute.
-- 128x64 layout: a status line (room, page n/m, "now"/"3m"/"offline", WiFi bars), then four plants per page: name (11 characters, longer ones end in "."), a moisture bar and %. "Needs water" rows are inverted; uncalibrated probes show "--".
-- The screen turns off after 30 s against burn-in. The button (GPIO33, the same one that opens WiFi setup at power-up) wakes it on page 1; later presses turn the page. Pages also turn every 5 s while it's on.
+- 128x64 layout: every page has a status line (room, page n/m on plant pages only, "now"/"3m"/"offline", WiFi bars). The room name gets the space up to the upload age where there's no page number (15 characters next to "now").
+- Pages: **home** (Light, Hum, Temp in large type, read from the sensors each time it opens; no "lux" and short labels because a large line holds 10 characters), the **hub page** (ID, firmware, running time, IP, WiFi dBm), and the **plant pages** (four per page: name in 11 characters, longer ones end in ".", a moisture bar and %; "Needs water" rows inverted, uncalibrated probes "--"). Only the plant pages are numbered.
+- The button (GPIO33, the same one that opens WiFi setup at power-up): a press wakes the screen on home, then switches between home and the hub page, or turns to the next plant page; holding it 0.7 s switches between those info pages and the plants. Nothing turns by itself. The screen starts on home and turns off after 30 s without a press, against burn-in.
 - Startup and WiFi setup show full-screen messages; setup names the network to join and 192.168.4.1.
 - Adafruit SSD1306 + GFX for drawing, ArduinoJson for the reply (the hand-parsed `liveUntil` no longer covered it).
 - With `MIRROR_SCREEN` (on while `SIMULATE` is), each new frame is printed to serial as `FRAME <hex>`, and `firmware/tools/oled-viewer.html` draws it in Chrome over Web Serial. That is how the screen was built and tested before the OLED arrived.
@@ -311,5 +312,7 @@ Same format as `.context/DECISIONS.md`. Fold these in when handing the feature o
 - WiFi power saving is off (`WiFi.setSleep(false)`). The hub runs on a charger, and the radio sleeping between beacons made pings take ~205 ms on average; with it off, 17 ms. The HTTP timeout is 15 s.
 - If internet time hasn't arrived 10 s after joining WiFi, the hub checks in every 10 s and sets its clock from the reply's `now`. This replaced trying time servers by IP address, which also failed sometimes. Tested by pointing NTP at a name that doesn't exist.
 - WiFiManager tries the saved WiFi 3 times before opening setup.
+- Rejoin watchdog (`rejoinIfStuck`): three times the hub stayed joined to WiFi and answered pings while none of its own requests arrived, for a minute or more after a restart. If nothing has got through for 30 s while waiting for the time, or 3 minutes while running, it disconnects and joins the saved WiFi again. Tested with the API stopped: it rejoined in about 1 s, and in one run internet time, silent for the 30 s before, answered within 6 s of rejoining.
+- The serial mirror prints a blank line before each frame, and the viewer finds `FRAME` anywhere in a line, because the first bytes after a quiet spell sometimes arrived garbled. Once the USB link itself misbehaved (the same fragment repeated far faster than the link can carry); unplugging and replugging the USB cable cleared it.
 
-**Consequences**: (+) The hub needs only WiFi and Garden Manager to start. (-) Slightly more power use, irrelevant on a charger.
+**Consequences**: (+) The hub needs only WiFi and Garden Manager to start, and gets itself unstuck. (-) Slightly more power use, irrelevant on a charger. (-) If Garden Manager itself is down, the hub rejoins WiFi every 3 minutes, which is harmless.

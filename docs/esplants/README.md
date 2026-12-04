@@ -45,8 +45,8 @@ Done:
 - Hub WiFi setup (ESP-018): with no saved WiFi the hub opens an `ESPlants-<hubId>` setup network (WiFiManager); the Hubs page walks through it. Tested from a phone on the dev board; the wake-button path (GPIO33) is untested until the button is wired.
 - Remove a hub: "Remove hub" next to Save when renaming a hub (`DELETE /api/hubs/:id`). Deletes its probes, readings and health history; its plants stay, unassigned. Handy for testing setup from scratch: a hub that's still plugged in comes back within a minute as new.
 
-- Hub screen (ESP-019): the OLED shows the hub's plants with moisture bars, thirstiest first, four to a page, under a status line (room, page, last upload, WiFi). It turns off after 30 s; the button wakes it and turns pages. Startup and WiFi setup show full-screen messages (setup shows the network to join). With no display attached, frames go to serial and `firmware/tools/oled-viewer.html` draws them in Chrome. Tested with the viewer and the real button on the dev board; not yet on a real OLED.
-- Startup on weak WiFi (ESP-020): WiFi power saving off, 3 join attempts before setup opens, and the server's clock as a fallback for internet time.
+- Hub screen (ESP-019): a home page (light, humidity, temperature), a hub page (ID, firmware, IP, WiFi) and the plant pages (moisture bars, thirstiest first, four to a page). Press wakes it on home and steps through pages; holding switches between info and plants. It turns off after 30 s. Startup and WiFi setup show full-screen messages (setup shows the network to join). With no display attached, frames go to serial and `firmware/tools/oled-viewer.html` draws them in Chrome. Tested with the viewer and the real button on the dev board; not yet on a real OLED.
+- Startup on weak WiFi (ESP-020): WiFi power saving off, 3 join attempts before setup opens, the server's clock as a fallback for internet time, and a watchdog that rejoins WiFi when nothing gets through (30 s at startup, 3 minutes while running).
 
 Next:
 1. Switch to the larger app partition before adding sensor code (flash is at 82.7%)

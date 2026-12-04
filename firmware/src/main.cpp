@@ -52,6 +52,7 @@ void setup() {
 void loop() {
   time_t now = time(nullptr);
   displayLoop(lastContact());
+  rejoinIfStuck(REJOIN_RUNNING_S * 1000UL);
 
   if (now >= nextRead) {
     Reading r = takeReading(now);

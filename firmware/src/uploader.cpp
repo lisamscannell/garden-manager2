@@ -12,6 +12,28 @@
 #include "uploader.h"
 
 static uint32_t lastContactTs = 0;  // when the server last answered
+static uint32_t lastGotThroughMs = 0;  // millis() when anything last worked (or WiFi was joined)
+
+// Watchdog for "on WiFi but nothing gets through": on the dev board's weak
+// signal the hub sometimes stayed joined, answered pings, yet none of its own
+// requests arrived, for a minute or more. Dropping and rejoining WiFi is the
+// usual cure. Does nothing until afterMs has passed with nothing working.
+void rejoinIfStuck(uint32_t afterMs) {
+  if (millis() - lastGotThroughMs < afterMs) return;
+  Serial.println("Nothing has got through for a while; rejoining WiFi");
+  uint32_t started = millis();
+  WiFi.disconnect();  // keeps the saved network
+  for (int i = 0; i < 20 && WiFi.status() == WL_CONNECTED; i++) delay(100);
+  WiFi.begin();  // join the saved network again
+  for (int i = 0; i < 40 && WiFi.status() != WL_CONNECTED; i++) delay(500);
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.printf("WiFi rejoined in %u ms, IP %s, signal %d dBm\n", (unsigned)(millis() - started),
+                  WiFi.localIP().toString().c_str(), WiFi.RSSI());
+  } else {
+    Serial.println("WiFi not back yet; it keeps trying by itself");
+  }
+  lastGotThroughMs = millis();  // give it the full wait again before the next try
+}
 
 // Ring buffer: when it is full the oldest reading is overwritten, so a long
 // outage loses the start of the gap rather than the most recent readings.
@@ -65,6 +87,7 @@ void uploaderBegin() {
   WiFi.setSleep(false);
   Serial.printf("WiFi \"%s\" connected, IP %s, signal %d dBm\n", WiFi.SSID().c_str(),
                 WiFi.localIP().toString().c_str(), WiFi.RSSI());
+  lastGotThroughMs = millis();
 
   displayMessage("ESPlants", "Getting the time...");
   configTzTime(TIMEZONE, NTP_SERVER);
@@ -81,7 +104,9 @@ void uploaderBegin() {
       Serial.println("No internet time yet; asking Garden Manager");
       checkIn();
     }
+    rejoinIfStuck(REJOIN_AT_START_S * 1000UL);
   }
+  lastGotThroughMs = millis();  // internet time or Garden Manager answered
   Serial.println("Time set");
 }
 
@@ -133,6 +158,7 @@ static long post(const String &body) {
     Serial.printf("Upload failed (%d): %s\n", code, reply.c_str());
     return -1;
   }
+  lastGotThroughMs = millis();
   // Reply: { ok, now, inserted, skipped, liveUntil, name, plants: [{ name, pct, status, days }] }
   JsonDocument doc;
   if (deserializeJson(doc, reply)) return 0;

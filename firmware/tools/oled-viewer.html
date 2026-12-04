@@ -3,7 +3,9 @@
   Shows the hub's OLED screen from its USB serial output, for testing without
   a display attached. The firmware prints each new frame as "FRAME <hex>" when
   MIRROR_SCREEN is on (config.h). Open this file in Chrome or Edge (they have
-  Web Serial), click Connect and pick the hub's port. Close the PlatformIO
+  Web Serial), click Connect and pick the hub's port (on the dev board it's
+  listed as "CP2102 USB to UART Bridge Controller"; Chrome may also list it
+  as COM3, which didn't open in testing). Close the PlatformIO
   serial monitor first: only one program can use the port at a time.
 -->
 <html lang="en">
@@ -46,15 +48,30 @@ function draw(hex) {
 }
 
 function handle(line) {
-  if (line.startsWith('FRAME ')) return draw(line.slice(6))
+  // A line can arrive with junk in front of it (see show() in display.cpp),
+  // so look for the marker anywhere and only draw complete frames
+  const at = line.indexOf('FRAME ')
+  if (at >= 0) {
+    const frame = line.slice(at + 6)
+    if (frame === 'off' || /^[0-9a-f]{2048}$/.test(frame)) draw(frame)
+    return
+  }
+  if (!line.replace(/[\s�]/g, '')) return  // padding, or nothing but junk
+  if (/[0-9a-f]{500}/.test(line)) line = '(skipped a frame that arrived garbled)'
   log.textContent = (log.textContent + line + '\n').slice(-20000)
   log.scrollTop = log.scrollHeight
 }
 
 document.getElementById('connect').onclick = async () => {
   if (!('serial' in navigator)) return (status.textContent = 'This browser has no Web Serial; use Chrome or Edge.')
-  const port = await navigator.serial.requestPort()
-  await port.open({ baudRate: 115200 })
+  let port
+  try {
+    port = await navigator.serial.requestPort()
+    await port.open({ baudRate: 115200 })
+  } catch (e) {
+    // e.g. another program (the PlatformIO monitor, an upload) has the port
+    return (status.textContent = `Couldn't open the port: ${e.message}`)
+  }
   // Release the reset/boot lines so opening the port doesn't restart the hub
   await port.setSignals({ dataTerminalReady: false, requestToSend: false })
   status.textContent = 'Connected. Frames appear when the screen changes.'

@@ -7,14 +7,29 @@
 //    Calathea    [████████··]  81%
 //    Monstera    [··········]   --    no reading or not calibrated yet
 //
+// The screen starts (and wakes) on the home page; a press switches between it
+// and the hub page, and holding the button switches to the plants and back.
+// Neither has a page number:
+//
+//   Landing               now ▂▄▆█       Landing               now ▂▄▆█
+//   ──────────────────────────────       ──────────────────────────────
+//   Light      659  (large type)         Hub                      hub-2
+//   Hum        35%                       Firmware                 0.1.0
+//   Temp      73°F                       Running for                 3h
+//                                        IP               192.168.0.155
+//   home: read from the sensors          WiFi                   -74 dBm
+//   each time it opens
+//
 // It runs on the Adafruit SSD1306 library; with MIRROR_SCREEN every new frame
 // is also printed to serial so it can be checked without a display attached.
 #include <Adafruit_SSD1306.h>
 #include <WiFi.h>
 #include <Wire.h>
+#include <math.h>
 #include <time.h>
 #include "config.h"
 #include "display.h"
+#include "sensors.h"
 
 static Adafruit_SSD1306 oled(128, 64, &Wire, -1);
 static bool present = false;  // is a display actually connected?
@@ -25,12 +40,19 @@ static char hubName[17] = HUB_ID;
 static bool showingMessage = true;  // startup/setup message instead of plant pages
 
 static bool screenOn = true;
-static uint32_t onSinceMs = 0, pageSinceMs = 0, drawnMs = 0;
-static int page = 0;
-static bool buttonUp = true;
+static uint32_t onSinceMs = 0, drawnMs = 0;
+static int page = 0;        // which page of plants
+static bool info = false;     // showing the home or hub page instead of the plants
+static bool hubPage = false;  // within those: the hub page instead of home
+static bool buttonUp = true, holdHandled = false;
 static uint32_t buttonChangedMs = 0;
+static float infoLux = NAN, infoTempC = NAN, infoRh = NAN;  // read when the info page opens
 
 static const int ROWS = 4;
+
+static int plantPages() { return max(1, (plantCount + ROWS - 1) / ROWS); }
+static void openInfo();
+static bool onInfoPage() { return info; }
 
 static void power(bool on) {
   screenOn = on;
@@ -57,6 +79,9 @@ static void show() {
     line[2 * i + 1] = hex[buf[i] & 15];
   }
   line[2048] = 0;
+  // Padding line first: after a quiet spell (screen off) the first bytes on
+  // the USB serial link sometimes arrive garbled, so let that hit the padding
+  Serial.println("\n                                ");
   Serial.print("FRAME ");
   Serial.println(line);
 #endif
@@ -71,7 +96,7 @@ void displayBegin() {
   if (!oled.begin(SSD1306_SWITCHCAPVCC, OLED_ADDRESS, true, false)) Serial.println("OLED: out of memory");
   oled.cp437(true);
   oled.setTextWrap(false);
-  onSinceMs = pageSinceMs = millis();
+  onSinceMs = millis();
 }
 
 void displayMessage(const char *title, const char *line1, const char *line2, const char *line3) {
@@ -96,9 +121,10 @@ void displaySetPlants(const char *name, const ScreenPlant *list, int count) {
   plantCount = min(count, NUM_CHANNELS);
   for (int i = 0; i < plantCount; i++) plants[i] = list[i];
   if (showingMessage) {
-    // First time: the plant pages take over from the startup message
+    // First time: the info page takes over from the startup message
     showingMessage = false;
-    onSinceMs = pageSinceMs = millis();
+    onSinceMs = millis();
+    openInfo();
   }
   drawnMs = 0;  // redraw now
 }
@@ -122,10 +148,60 @@ static void drawWifi(int x) {
   }
 }
 
-// Fits a plant name in 11 characters, ending a longer one with "."
-static void fitName(char *out, const char *name) {
-  if (strlen(name) <= 11) strcpy(out, name);
-  else snprintf(out, 12, "%.10s.", name);
+// Fits a name in `max` characters, ending a longer one with "." (out holds 22)
+static void fitName(char *out, const char *name, int max) {
+  if ((int)strlen(name) <= max) strlcpy(out, name, 22);
+  else snprintf(out, max + 1, "%.*s.", max - 1, name);
+}
+
+// One "label .... value" line
+static void infoLine(int y, const char *label, const char *value) {
+  oled.setCursor(0, y);
+  oled.print(label);
+  printRight(128, y, value);
+}
+
+// One home page line in large type: label on the left, value on the right.
+// A large line holds 10 characters, hence the short labels.
+static void bigLine(int y, const char *label, const char *value) {
+  oled.setTextSize(2);
+  oled.setCursor(0, y);
+  oled.print(label);
+  oled.setCursor(128 - 12 * strlen(value), y);
+  oled.print(value);
+  oled.setTextSize(1);
+}
+
+// Home: the air where the plants are
+static void drawHome() {
+  char text[12];
+  if (isnan(infoLux)) strcpy(text, "--");
+  else if (infoLux >= 10000) snprintf(text, sizeof text, "%.0fk", infoLux / 1000);  // sunlight; keep it to 4 characters
+  else snprintf(text, sizeof text, "%.0f", infoLux);
+  bigLine(14, "Light", text);
+  if (isnan(infoRh)) strcpy(text, "--");
+  else snprintf(text, sizeof text, "%.0f%%", infoRh);
+  bigLine(31, "Hum", text);
+  // Garden Manager shows °F (ESP-009); 248 is ° in the display's font
+  if (isnan(infoTempC)) strcpy(text, "--");
+  else snprintf(text, sizeof text, "%.0f%cF", infoTempC * 9 / 5 + 32, 248);
+  bigLine(48, "Temp", text);
+}
+
+// The hub page: which hub this is and how it's doing
+static void drawHub() {
+  char text[22];
+  infoLine(14, "Hub", HUB_ID);
+  infoLine(24, "Firmware", FIRMWARE_VERSION);
+  uint32_t up = millis() / 1000;
+  if (up < 3600) snprintf(text, sizeof text, "%um", (unsigned)(up / 60));
+  else if (up < 2 * 86400) snprintf(text, sizeof text, "%uh %um", (unsigned)(up / 3600), (unsigned)(up / 60 % 60));
+  else snprintf(text, sizeof text, "%ud", (unsigned)(up / 86400));
+  infoLine(34, "Running for", text);
+  bool online = WiFi.status() == WL_CONNECTED;
+  infoLine(44, "IP", online ? WiFi.localIP().toString().c_str() : "--");
+  if (online) snprintf(text, sizeof text, "%d dBm", WiFi.RSSI());
+  infoLine(54, "WiFi", online ? text : "not connected");
 }
 
 static void drawPage(uint32_t lastContact) {
@@ -133,25 +209,34 @@ static void drawPage(uint32_t lastContact) {
   oled.setTextSize(1);
   oled.setTextColor(SSD1306_WHITE);
 
-  // Status line
+  // Status line: room name, page n/m (plant pages only), last upload, WiFi
   char text[22];
-  snprintf(text, sizeof text, "%.9s", hubName);
-  oled.setCursor(0, 0);
-  oled.print(text);
-  int pages = max(1, (plantCount + ROWS - 1) / ROWS);
-  if (pages > 1) {
-    snprintf(text, sizeof text, "%d/%d", page + 1, pages);
-    oled.setCursor(60, 0);
-    oled.print(text);
-  }
   uint32_t ago = lastContact ? time(nullptr) - lastContact : 0;
   if (!lastContact || WiFi.status() != WL_CONNECTED || ago > 180) strcpy(text, "offline");
   else if (ago < 60) strcpy(text, "now");
   else snprintf(text, sizeof text, "%um", (unsigned)(ago / 60));  // check-ins are every minute, so never hours
+  int ageX = 113 - 6 * strlen(text);
   printRight(113, 0, text);
   drawWifi(117);
   oled.drawFastHLine(0, 10, 128, SSD1306_WHITE);
 
+  int pages = plantPages();
+  bool numbered = pages > 1 && !onInfoPage();
+  if (numbered) {
+    snprintf(text, sizeof text, "%d/%d", page + 1, pages);
+    oled.setCursor(60, 0);
+    oled.print(text);
+  }
+  // The name gets the room up to the page number, or up to the upload age
+  fitName(text, hubName, numbered ? 9 : (ageX - 4) / 6);
+  oled.setCursor(0, 0);
+  oled.print(text);
+
+  if (onInfoPage()) {
+    if (hubPage) drawHub();
+    else drawHome();
+    return;
+  }
   if (plantCount == 0) {
     const char *lines[3] = {"Waiting for", "Garden Manager...", ""};
     if (lastContact) {
@@ -171,7 +256,7 @@ static void drawPage(uint32_t lastContact) {
     if (i >= plantCount) break;
     const ScreenPlant &p = plants[i];
     int y = 15 + r * 13;
-    fitName(text, p.name);
+    fitName(text, p.name, 11);
     if (p.status == STATUS_NEEDS_WATER) {
       oled.fillRect(0, y - 2, 69, 11, SSD1306_WHITE);
       oled.setTextColor(SSD1306_BLACK);
@@ -190,26 +275,55 @@ static void drawPage(uint32_t lastContact) {
   }
 }
 
-void displayLoop(uint32_t lastContact) {
-  uint32_t ms = millis();
-  bool pressed = false;
+// The button as events: a short press (on release) or a hold (as soon as it
+// has been down BUTTON_HOLD_MS, so the screen changes without letting go)
+enum ButtonEvent { NONE, PRESS, HOLD };
+static ButtonEvent readButton(uint32_t ms) {
   bool up = digitalRead(SETUP_BUTTON_PIN) == HIGH;
   if (up != buttonUp && ms - buttonChangedMs > 40) {  // 40 ms debounce
     buttonUp = up;
     buttonChangedMs = ms;
-    pressed = !up;
+    if (!up) holdHandled = false;
+    else if (!holdHandled) return PRESS;
   }
+  if (!buttonUp && !holdHandled && ms - buttonChangedMs >= BUTTON_HOLD_MS) {
+    holdHandled = true;
+    return HOLD;
+  }
+  return NONE;
+}
+
+// Opens the home page, with fresh air readings
+static void openInfo() {
+  info = true;
+  hubPage = false;
+  infoLux = readLight();
+  if (infoLux < 0) infoLux = NAN;
+  if (!readTempRH(infoTempC, infoRh)) infoTempC = infoRh = NAN;
+}
+
+void displayLoop(uint32_t lastContact) {
+  uint32_t ms = millis();
+  ButtonEvent event = readButton(ms);
   if (showingMessage) return;
 
-  int pages = max(1, (plantCount + ROWS - 1) / ROWS);
-  if (pressed) {
-    // First press wakes the screen on page 1; later presses turn the page
-    if (screenOn) page = (page + 1) % pages;
-    else {
-      page = 0;
+  if (event != NONE) {
+    if (!screenOn) {
+      // Waking: a press shows home, a hold the plants from page 1
       power(true);
+      page = 0;
+      if (event == PRESS) openInfo();
+      else info = false;
+    } else if (event == HOLD) {
+      if (info) info = false;
+      else openInfo();
+    } else if (info) {
+      if (hubPage) openInfo();  // back to home
+      else hubPage = true;
+    } else {
+      page = (page + 1) % plantPages();  // next page of plants, back to 1 after the last
     }
-    onSinceMs = pageSinceMs = ms;
+    onSinceMs = ms;
     drawnMs = 0;
   }
   if (!screenOn) return;
@@ -217,12 +331,7 @@ void displayLoop(uint32_t lastContact) {
     power(false);
     return;
   }
-  if (ms - pageSinceMs > SCREEN_PAGE_S * 1000UL) {
-    page = (page + 1) % pages;
-    pageSinceMs = ms;
-    drawnMs = 0;
-  }
-  page %= pages;  // in case plants were removed
+  page %= plantPages();  // in case plants were removed
   if (!drawnMs || ms - drawnMs >= 1000) {  // once a second, for the "now/3m" age
     drawPage(lastContact);
     show();

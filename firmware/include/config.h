@@ -19,6 +19,12 @@
 // How often a live-mode sample is sent.
 #define LIVE_INTERVAL_MS 2000
 
+// On WiFi but nothing getting through for this long: drop and rejoin WiFi.
+// Shorter at startup, when the hub is waiting for the time and has nothing
+// else to do; while running, check-ins come every minute, so 3 missed.
+#define REJOIN_AT_START_S 30
+#define REJOIN_RUNNING_S (3 * 60)
+
 // Readings kept in RAM while the server can't be reached. 96 = 24 hours at
 // 15 minutes. Oldest are dropped first. They are lost if the power goes out.
 #define BUFFER_SIZE 96
@@ -34,11 +40,13 @@
 #define SETUP_TIMEOUT_S 300
 
 // The 0.96" SSD1306 OLED on I2C (SDA 21, SCL 22). It turns off after
-// SCREEN_ON_S to prevent burn-in; the wake button (SETUP_BUTTON_PIN) turns it
-// back on, and each press after that shows the next page of plants.
+// SCREEN_ON_S without a button press, to prevent burn-in. The button
+// (SETUP_BUTTON_PIN): a press wakes it on the home page, then switches
+// between home and the hub page, or shows the next page of plants; holding it
+// for BUTTON_HOLD_MS switches between those info pages and the plants.
 #define OLED_ADDRESS 0x3C
 #define SCREEN_ON_S 30
-#define SCREEN_PAGE_S 5    // pages also turn by themselves while it's on
+#define BUTTON_HOLD_MS 700
 // 1 = also print every screen to serial as FRAME <hex>, so it can be seen
 // without a display attached (open tools/oled-viewer.html in Chrome to watch it)
 #define MIRROR_SCREEN SIMULATE
