@@ -67,7 +67,7 @@ npm test                    # analytics unit tests
 Firmware (from `firmware/`; copy `include/secrets.example.h` to `include/secrets.h` first):
 
 ```powershell
-pio run -t upload           # then hold BOOT for a few seconds until it starts writing
+pio run -t upload           # connects by itself within ~2 min; hold BOOT to make it instant
                             # WiFi is set up from a phone afterwards (Hubs page steps)
 pio device monitor          # serial log
 ```
