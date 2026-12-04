@@ -524,6 +524,11 @@
 .hp-step-action { display: flex; align-items: center; gap: 1rem; margin-top: 0.6rem; }
 .hp-step-value { font-size: 0.85rem; color: var(--moss); font-variant-numeric: tabular-nums; }
 
+/* Hub WiFi setup guide on the Hubs page */
+.hp-add-hub { margin-top: 1.5rem; }
+.hp-add-hub .hp-steps { margin-top: 0.75rem; }
+.hp-add-hub summary { cursor: pointer; color: var(--moss); font-weight: 500; font-size: 0.95rem; }
+
 /* ── Plant detail ── */
 .hp-back { display: inline-block; margin-bottom: 0.75rem; }
 

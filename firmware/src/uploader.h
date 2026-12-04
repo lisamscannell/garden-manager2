@@ -10,7 +10,7 @@ struct Reading {
   int16_t mv[NUM_CHANNELS];    // -1 = no probe / failed read
 };
 
-// Connects to WiFi and waits for the clock to be set over NTP (a reading
+// Connects to WiFi (opening the setup network if needed) and waits for the clock to be set over NTP (a reading
 // without a correct time is useless, so nothing starts before this).
 void uploaderBegin();
 

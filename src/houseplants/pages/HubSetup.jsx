@@ -115,6 +115,44 @@ function ChannelRow({ sensor, plants, now, onAssign, onCalibrate }) {
   )
 }
 
+// Getting a hub onto WiFi happens on the hub itself, not in this app: a new
+// hub can't reach the app until it's on WiFi. With no saved WiFi it opens its
+// own setup network ("ESPlants-hub-2") with a page to pick the home WiFi
+// (firmware: connectWiFi in uploader.cpp). These steps walk through that.
+function AddHubSteps() {
+  return (
+    <ol className="hp-steps">
+      <li className="hp-step">
+        <h3 className="hp-step-title">Plug the hub in</h3>
+        <p>Any USB phone charger works. Put it near the plants it will watch.</p>
+      </li>
+      <li className="hp-step">
+        <h3 className="hp-step-title">Join the hub's own WiFi</h3>
+        <p>
+          On your phone, open WiFi settings and join the network that starts with <strong>ESPlants-</strong>.
+          It has no password. If your phone says it has no internet, stay connected anyway.
+        </p>
+      </li>
+      <li className="hp-step">
+        <h3 className="hp-step-title">Pick your home WiFi</h3>
+        <p>
+          A setup page may open by itself; if it doesn't, go to <strong>192.168.4.1</strong> in your browser. Tap
+          Configure WiFi, choose your home network, type its password and save. The hub only works with
+          2.4 GHz WiFi, so if your network shows up twice, pick the one without "5G".
+        </p>
+      </li>
+      <li className="hp-step">
+        <h3 className="hp-step-title">Wait for it here</h3>
+        <p>
+          The setup page may stay on "Saving credentials": that's normal, the hub has closed its setup
+          network to join yours. Your phone goes back to your normal WiFi, and the hub shows up on this
+          page within a minute or two. Then name it after its room and set up its probes.
+        </p>
+      </li>
+    </ol>
+  )
+}
+
 function HubSetup() {
   const [hubs, setHubs] = useState(null)
   const [plants, setPlants] = useState([])
@@ -181,9 +219,11 @@ function HubSetup() {
       {error && <p className="hp-error">Couldn't refresh: {error}</p>}
 
       {hubs.length === 0 && (
-        <p className="hp-intro">
-          No ESPlants hub has reported yet. Plug it in; it shows up here within a minute of joining WiFi.
-        </p>
+        <section className="hp-add-hub">
+          <h2 className="hp-section-title">Set up your hub</h2>
+          <p className="hp-intro">No ESPlants hub has reported yet. Here's how to get it onto your WiFi.</p>
+          <AddHubSteps />
+        </section>
       )}
 
       {hubs.map(hub => (
@@ -209,6 +249,18 @@ function HubSetup() {
           )}
         </section>
       ))}
+
+      {hubs.length > 0 && (
+        <details className="hp-add-hub">
+          <summary>Add another hub, or move one to a new WiFi</summary>
+          <p className="hp-intro">
+            A new hub opens its setup network the first time it's plugged in. To move a hub to a new
+            WiFi (a new router or password), hold its button while you plug it in; its setup network
+            opens. Then:
+          </p>
+          <AddHubSteps />
+        </details>
+      )}
     </div>
   )
 }

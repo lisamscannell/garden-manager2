@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <HTTPClient.h>
 #include <WiFi.h>
+#include <WiFiManager.h>
 #include <math.h>
 #include "secrets.h"
 #include "uploader.h"
@@ -21,22 +22,57 @@ void bufferReading(const Reading &r) {
 
 int bufferedCount() { return bufCount; }
 
-void uploaderBegin() {
-  WiFi.mode(WIFI_STA);
-  WiFi.setAutoReconnect(true);  // the core reconnects by itself after a dropout
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  Serial.printf("Connecting to WiFi \"%s\"", WIFI_SSID);
-  while (WiFi.status() != WL_CONNECTED) {
-    delay(500);
-    Serial.print('.');
+// Joins the saved WiFi, or opens the setup network so someone can pick one
+// from their phone. The password is saved on the chip (not in the code), so
+// it survives reflashing and power cuts.
+static void connectWiFi() {
+  WiFiManager wm;
+  wm.setTitle("ESPlants hub setup");
+  std::vector<const char *> menu = {"wifi"};  // just the WiFi page, none of the extras
+  wm.setMenu(menu);
+  wm.setConnectTimeout(30);
+  wm.setConfigPortalTimeout(SETUP_TIMEOUT_S);
+  wm.setAPCallback([](WiFiManager *) {
+    Serial.println("Setup network open: on a phone, join WiFi \"" SETUP_AP_NAME "\"");
+    Serial.println("A setup page should pop up; if not, browse to http://192.168.4.1");
+  });
+
+  pinMode(SETUP_BUTTON_PIN, INPUT_PULLUP);
+  bool forced = digitalRead(SETUP_BUTTON_PIN) == LOW;  // button held at power-up
+  Serial.println(forced ? "Button held: opening WiFi setup" : "Connecting to the saved WiFi...");
+  bool ok = forced ? wm.startConfigPortal(SETUP_AP_NAME) : wm.autoConnect(SETUP_AP_NAME);
+  if (!ok) {
+    // Nobody finished setup in time: restart and try the saved WiFi again
+    Serial.println("WiFi setup timed out, restarting");
+    ESP.restart();
   }
-  Serial.printf("\nWiFi connected, IP %s, signal %d dBm\n", WiFi.localIP().toString().c_str(), WiFi.RSSI());
+}
+
+void uploaderBegin() {
+  connectWiFi();
+  WiFi.setAutoReconnect(true);  // the core reconnects by itself after a dropout
+  Serial.printf("WiFi \"%s\" connected, IP %s, signal %d dBm\n", WiFi.SSID().c_str(),
+                WiFi.localIP().toString().c_str(), WiFi.RSSI());
 
   configTzTime(TIMEZONE, NTP_SERVER);
   Serial.print("Waiting for NTP time");
+  uint32_t started = millis();
+  bool fallback = false;
   while (time(nullptr) < 1700000000) {  // anything before Nov 2023 means "not set yet"
     delay(500);
     Serial.print('.');
+    if (!fallback && millis() - started > 20000) {
+      // Diagnose, then try time servers by IP address in case looking up
+      // pool.ntp.org (DNS) is what's failing.
+      IPAddress ip;
+      bool dnsOk = WiFi.hostByName(NTP_SERVER, ip);
+      Serial.printf("\nNo time after 20 s. gateway %s, DNS %s, %s -> %s\n", WiFi.gatewayIP().toString().c_str(),
+                    WiFi.dnsIP(0).toString().c_str(), NTP_SERVER, dnsOk ? ip.toString().c_str() : "lookup failed");
+      Serial.print("Trying time servers by IP");
+      static String gateway = WiFi.gatewayIP().toString();  // static: SNTP keeps the pointer
+      configTzTime(TIMEZONE, "216.239.35.0", "162.159.200.1", gateway.c_str());
+      fallback = true;
+    }
   }
   Serial.println(" ok");
 }

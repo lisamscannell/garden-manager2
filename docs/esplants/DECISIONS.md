@@ -260,3 +260,21 @@ Same format as `.context/DECISIONS.md`. Fold these in when handing the feature o
 - **`useLiveProbe` + `lib/live.js`**: the live-mode lifecycle (start on open, poll every 2 s, stop on leave) and the per-channel view (`channelView`) are shared by the Calibrate and Live Probe pages. Extending a running session keeps its samples, so traces don't reset.
 
 **Consequences**: (-) Probes calibrated before this change show "calibrated before this was tracked".
+
+---
+
+## ESP-018: Hub WiFi setup through its own setup network
+
+**Date**: 2026-12-04
+**Status**: Accepted
+
+**Context**: A new hub has to learn the home WiFi password. Garden Manager can't give it the password: until the hub is on WiFi, the app has no way to reach it. Phone browsers (Safari above all) can't talk to it over Bluetooth or USB either.
+
+**Decision**:
+- With no saved WiFi, or when the saved one can't be reached at power-up, the hub opens an open network named `ESPlants-<hubId>` with a page at 192.168.4.1 to pick the home WiFi. This uses the WiFiManager library (`tzapu/WiFiManager`) instead of hand-written portal code.
+- The password is saved on the chip, not in `secrets.h`, so it survives reflashing. `secrets.h` now holds only `HUB_KEY` and `SERVER_URL`, which are set once when the hub is built.
+- The setup network closes after 5 minutes and the hub retries the saved WiFi, so after a power cut it doesn't wait in setup while the router reboots. Holding the wake button (GPIO33) at power-up opens setup on purpose, e.g. for a new router.
+- The Hubs page shows the steps: full when no hub has reported yet, collapsed under "Add another hub, or move one to a new WiFi" otherwise.
+- NTP tries `pool.ntp.org`; if there's no time after 20 s it logs the gateway and DNS, then switches to time servers by IP address. On the dev board the pool missed once in four boots.
+
+**Consequences**: (+) Lisa can set up or move a hub from her phone without a computer. (-) The setup page stays on "Saving credentials" when the hub switches networks (the guide says this is normal). (-) The setup network is open, so a neighbour in range during those 5 minutes could pick the WiFi; the hub key still stops anyone posting data as the hub.

@@ -23,6 +23,16 @@
 // 15 minutes. Oldest are dropped first. They are lost if the power goes out.
 #define BUFFER_SIZE 96
 
+// WiFi setup: with no saved WiFi (or the saved one can't be reached) the hub
+// opens its own open network with this name; joining it from a phone shows a
+// page to pick the home WiFi. Holding the wake button while plugging the hub
+// in opens it on purpose, e.g. after a new router.
+#define SETUP_AP_NAME "ESPlants-" HUB_ID
+#define SETUP_BUTTON_PIN 33
+// How long the setup network stays up before the hub tries the saved WiFi
+// again, so after a power cut it doesn't sit in setup while the router boots.
+#define SETUP_TIMEOUT_S 300
+
 // Michigan time, so simulated daylight lines up with the real day.
 // Timestamps sent to the server are always UTC Unix seconds.
 #define TIMEZONE "EST5EDT,M3.2.0,M11.1.0"
