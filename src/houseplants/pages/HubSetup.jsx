@@ -9,7 +9,9 @@ import CalibrateProbe from './CalibrateProbe'
 // every probe channel it has reported. Here probes get assigned to plants and
 // calibrated (CalibrateProbe, shown in place of this page).
 
-const ONLINE_WITHIN = 20 * 60 // uploads come every 15 min; check-ins every minute
+// The firmware checks in every minute, so a few missed minutes means it's down.
+// The simulator only checks in while running with --live.
+const ONLINE_WITHIN = 3 * 60
 
 // A hub is named after its room ("Landing"), and that name is the location of
 // every plant on it (ESP-016), so naming it is the one setting it needs.
