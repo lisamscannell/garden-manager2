@@ -145,7 +145,7 @@ function PlantDetail() {
       <ProfileSection key={plant.profileId} plant={plant} profiles={profiles} onChanged={load} />
       <CycleSection cycles={cycles.cycles} thresholdPct={cycles.thresholdPct} now={now} />
       <HistorySection data={data} days={days} onDaysChange={setDays} now={now} />
-      <EnvironmentSection environment={environment} profileName={plant.profileName} />
+      <EnvironmentSection environment={environment} profileName={plant.profileName} place={plant.location} />
       <CareLogSection plantId={plant.id} events={careLog} onChanged={load} />
     </div>
   )

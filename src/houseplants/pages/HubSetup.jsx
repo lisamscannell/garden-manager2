@@ -10,19 +10,21 @@ import CalibrateProbe from './CalibrateProbe'
 
 const ONLINE_WITHIN = 20 * 60 // uploads come every 15 min; check-ins every minute
 
+// A hub is named after its room ("Landing"), and that name is the location of
+// every plant on it (ESP-016), so naming it is the one setting it needs.
 function HubHeader({ hub, now, onRenamed }) {
+  const named = hub.name && hub.name !== hub.id
   const [editing, setEditing] = useState(false)
-  const [name, setName] = useState(hub.name === hub.id ? '' : hub.name)
-  const [location, setLocation] = useState(hub.location ?? '')
+  const [name, setName] = useState(named ? hub.name : '')
   const online = hub.lastSeen && now - hub.lastSeen < ONLINE_WITHIN
 
   async function save() {
     try {
-      await updateHub(hub.id, { name, location })
+      await updateHub(hub.id, { name })
       setEditing(false)
       onRenamed()
     } catch (e) {
-      alert(`Couldn't rename the hub: ${e.message}`)
+      alert(`Couldn't name the hub: ${e.message}`)
     }
   }
 
@@ -30,12 +32,9 @@ function HubHeader({ hub, now, onRenamed }) {
     return (
       <div className="hp-hub-rename">
         <div className="field-wrap">
-          <label htmlFor={`hub-name-${hub.id}`}>Name</label>
-          <input id={`hub-name-${hub.id}`} value={name} onChange={e => setName(e.target.value)} placeholder={hub.id} />
-        </div>
-        <div className="field-wrap">
-          <label htmlFor={`hub-location-${hub.id}`}>Where it is</label>
-          <input id={`hub-location-${hub.id}`} value={location} onChange={e => setLocation(e.target.value)} />
+          <label htmlFor={`hub-name-${hub.id}`}>Room name</label>
+          <input id={`hub-name-${hub.id}`} value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Landing" autoComplete="off" />
+          <span className="hp-field-hint">Shown as the location of every plant on this hub.</span>
         </div>
         <div className="hp-hub-rename-actions">
           <button className="save-btn save-btn-sm" onClick={save}>Save</button>
@@ -48,15 +47,12 @@ function HubHeader({ hub, now, onRenamed }) {
   return (
     <div className="hp-hub-header">
       <div>
-        {/* Until it's renamed, a hub's name is just its ID: call it an ESPlants hub instead */}
-        <h2 className="hp-hub-name">{hub.name && hub.name !== hub.id ? hub.name : 'ESPlants hub'}</h2>
-        <p className="hp-subline">
-          {hub.id}{hub.location ? `, ${hub.location}` : ''}
-        </p>
+        <h2 className="hp-hub-name">{named ? hub.name : 'ESPlants hub'}</h2>
+        <p className="hp-subline">{named ? `ESPlants hub ${hub.id}` : `${hub.id}, not named yet`}</p>
       </div>
       <div className="hp-hub-header-side">
         <span className={online ? 'badge badge-green' : 'badge badge-gray'}>{online ? 'Online' : 'Offline'}</span>
-        <button className="ghost-btn" onClick={() => setEditing(true)}>Rename</button>
+        <button className="ghost-btn" onClick={() => setEditing(true)}>{named ? 'Rename' : 'Name it'}</button>
       </div>
     </div>
   )

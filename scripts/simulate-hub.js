@@ -67,15 +67,16 @@ function random() {
 const rand = (lo, hi) => lo + random() * (hi - lo)
 
 const DEMO_PLANTS = [
-  // name, species, location, care profile (one of the starter profiles)
-  ['Monstera', 'Monstera deliciosa', 'Living room window', 'Tropical foliage'],
-  ['Pothos', 'Epipremnum aureum', 'Bookshelf', 'Tropical foliage'],
-  ['Snake Plant', 'Dracaena trifasciata', 'Bedroom', 'Drought tolerant'],
-  ['Fiddle Leaf Fig', 'Ficus lyrata', 'Living room corner', 'Bright-light tree'],
-  ['Peace Lily', 'Spathiphyllum', 'Bathroom', 'Humidity lover'],
-  ['ZZ Plant', 'Zamioculcas zamiifolia', 'Office', 'Drought tolerant'],
-  ['Calathea', 'Goeppertia orbifolia', 'Kitchen', 'Humidity lover'],
-  ['Spider Plant', 'Chlorophytum comosum', 'Hallway', 'Tropical foliage'],
+  // name, species, care profile (one of the starter profiles). Their location
+  // is the hub's name (ESP-016), which --setup sets to DEMO_ROOM.
+  ['Monstera', 'Monstera deliciosa', 'Tropical foliage'],
+  ['Pothos', 'Epipremnum aureum', 'Tropical foliage'],
+  ['Snake Plant', 'Dracaena trifasciata', 'Drought tolerant'],
+  ['Fiddle Leaf Fig', 'Ficus lyrata', 'Bright-light tree'],
+  ['Peace Lily', 'Spathiphyllum', 'Humidity lover'],
+  ['ZZ Plant', 'Zamioculcas zamiifolia', 'Drought tolerant'],
+  ['Calathea', 'Goeppertia orbifolia', 'Humidity lover'],
+  ['Spider Plant', 'Chlorophytum comosum', 'Tropical foliage'],
 ]
 
 const probes = Array.from({ length: Number(opt.channels) }, (_, ch) => {
@@ -177,21 +178,26 @@ let profiles = []
 async function applyProfileThresholds() {
   profiles = await api('GET', '/api/profiles')
   for (const p of probes.slice(0, demoCount)) {
-    const profile = profiles.find(c => c.name === DEMO_PLANTS[p.ch][3])
+    const profile = profiles.find(c => c.name === DEMO_PLANTS[p.ch][2])
     if (!profile) continue // renamed or deleted: keep the random threshold
     p.threshold = profile.dryThresholdPct
     p.target = p.threshold + rand(-8, 12)
   }
 }
 
+const DEMO_ROOM = 'Living room'
+
 async function setup() {
+  // Name the hub after its room, unless someone already has
+  const hub = (await api('GET', '/api/hubs')).find(h => h.id === opt.hub)
+  if (hub && hub.name === hub.id) await api('PUT', `/api/hubs/${opt.hub}`, { name: DEMO_ROOM })
   const existing = await api('GET', '/api/plants')
   for (const p of probes.slice(0, demoCount)) {
-    const [name, species, location, profileName] = DEMO_PLANTS[p.ch]
+    const [name, species, profileName] = DEMO_PLANTS[p.ch]
     const profileId = (profiles.find(c => c.name === profileName) ?? profiles[0]).id
     const plant =
       existing.find(e => e.name === name) ??
-      (await api('POST', '/api/plants', { name, species, location, profileId }))
+      (await api('POST', '/api/plants', { name, species, profileId }))
     const sensorId = `${opt.hub}-ch${String(p.ch).padStart(2, '0')}`
     await api('PUT', `/api/sensors/${sensorId}`, { plantId: plant.id, dryMv: p.dryMv, wetMv: p.wetMv })
   }

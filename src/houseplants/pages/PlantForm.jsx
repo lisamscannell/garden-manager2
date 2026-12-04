@@ -2,12 +2,13 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Field from '../components/Field'
 import { createPlant, deletePlant, getProfiles, updatePlant } from '../lib/api'
+import { hubLabel } from '../lib/format'
 
 // Add or edit a plant. Rendered in place of the page that opened it (the
 // app's page-as-form pattern). Watering point and targets come from the care
 // profile, which is managed on the Profiles page (decision ESP-011).
 
-const EMPTY = { name: '', species: '', location: '', notes: '', profileId: '' }
+const EMPTY = { name: '', species: '', notes: '', profileId: '' }
 
 const toForm = plant =>
   Object.fromEntries(Object.keys(EMPTY).map(k => [k, plant[k] == null ? '' : String(plant[k])]))
@@ -42,7 +43,6 @@ function PlantForm({ plant, onSaved, onDeleted, onCancel }) {
     const body = {
       name: form.name.trim(),
       species: form.species.trim() || null,
-      location: form.location.trim() || null,
       notes: form.notes.trim() || null,
       profileId: form.profileId,
     }
@@ -82,11 +82,9 @@ function PlantForm({ plant, onSaved, onDeleted, onCancel }) {
           <Field id="plant-name" label="Name" error={errors.name} full>
             <input {...input('name')} autoComplete="off" />
           </Field>
-          <Field id="plant-species" label="Species" hint="Optional">
+          {/* No location field: a plant's location is the name of its probe's hub (ESP-016) */}
+          <Field id="plant-species" label="Species" hint="Optional" full>
             <input {...input('species')} autoComplete="off" />
-          </Field>
-          <Field id="plant-location" label="Where it lives" hint="Optional">
-            <input {...input('location')} autoComplete="off" />
           </Field>
           <Field id="plant-notes" label="Notes" full>
             <textarea {...input('notes')} rows={2} />
@@ -128,7 +126,7 @@ function PlantForm({ plant, onSaved, onDeleted, onCancel }) {
           <h2 className="form-section-title">Soil probe</h2>
           <p className="hp-form-intro">
             {plant.sensorId
-              ? `Channel ${Number(plant.sensorId.split('-ch')[1])} on ${plant.hubId}${plant.calibrated ? '' : ', not calibrated yet'}. Change it on the Hubs page.`
+              ? `Channel ${Number(plant.sensorId.split('-ch')[1])} on ${hubLabel(plant.location, plant.hubId)}${plant.calibrated ? '' : ', not calibrated yet'}. Its location is the hub's name. Change either on the Hubs page.`
               : 'No probe assigned yet. Assign one on the Hubs page.'}
           </p>
         </section>

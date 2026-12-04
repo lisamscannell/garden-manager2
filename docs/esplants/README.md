@@ -37,6 +37,7 @@ Done:
 - Care plans (ESP-014): profiles gained soak-to, temperature range and feeding interval; every plant gets a Care check (watering, soaking, light, air, temperature, feeding) shown at the top of its page with advice, and its top issue shows on its plant card. The profile form is organized by the plan and says what each setting does.
 - Humidity instead of VPD in profiles (ESP-015); Environment's VPD target is derived from it. The History chart shows the profile's ranges (labelled watering and soak lines, dashed humidity/temperature ranges, orange highlight where a line leaves its range, readout flags).
 - Profile section on the plant page (after the Care check): the same facts as the profile card (shared `components/ProfileFacts.jsx`), which plants share it, "Change profile" (switches in place) and "Edit this profile" (opens it on the Profiles page via route state and returns to the plant).
+- Plant location comes from its hub (ESP-016): hubs are named after their room ("Landing"), and plants show that name instead of having their own location field.
 - Branding: the ESPlants icon (`brand/`, `components/EsplantsMark.jsx`) in the main nav ("ESPlants") and the first-run empty state; copy calls the device "your ESPlants hub".
 - Touched Lisa's code in three places: route + nav link in `App.jsx`, and a phone rule in `App.css` so five nav links wrap onto their own row.
 

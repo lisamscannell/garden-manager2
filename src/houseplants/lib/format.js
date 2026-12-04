@@ -51,3 +51,7 @@ export function duration(seconds) {
 }
 
 export const cToF = c => (c * 9) / 5 + 32
+
+// How to refer to a hub in a sentence: "the Landing hub" once it's named after
+// its room, "ESPlants hub hub-1" until then (ESP-016)
+export const hubLabel = (name, id) => (name && name !== id ? `the ${name} hub` : `ESPlants hub ${id}`)

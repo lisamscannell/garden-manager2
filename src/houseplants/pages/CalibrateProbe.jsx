@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Sparkline from '../charts/Sparkline'
 import { calibrateSensor, getLive, startLive } from '../lib/api'
-import { mv } from '../lib/format'
+import { hubLabel, mv } from '../lib/format'
 import usePolling from '../lib/usePolling'
 
 // Guided two-point calibration for one probe. Opening it puts the hub in live
@@ -92,7 +92,7 @@ function CalibrateProbe({ hub, sensor, plantName, onDone }) {
         <div>
           <h1 className="page-title">Calibrate channel {sensor.channel}</h1>
           <p className="hp-subline">
-            {plantName ? `${plantName}'s probe on ESPlants hub ${hub.id}` : `ESPlants hub ${hub.id}`}
+            {plantName ? `${plantName}'s probe on ${hubLabel(hub.name, hub.id)}` : hubLabel(hub.name, hub.id)}
           </p>
         </div>
         <button className="ghost-btn" onClick={onDone}>← Back to hubs</button>

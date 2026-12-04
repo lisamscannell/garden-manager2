@@ -26,7 +26,6 @@ function ProfileSection({ plant, profiles, onChanged }) {
       await updatePlant(plant.id, {
         name: plant.name,
         species: plant.species,
-        location: plant.location,
         notes: plant.notes,
         profileId: picked,
       })

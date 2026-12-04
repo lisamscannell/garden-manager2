@@ -1,6 +1,6 @@
 import CalendarHeatmap from '../charts/CalendarHeatmap'
 import XYChart from '../charts/XYChart'
-import { cToF } from '../lib/format'
+import { cToF, hubLabel } from '../lib/format'
 
 // Light and air for this plant, from the hub its probe is on, one value per
 // local day: a calendar of daily light (DLI) against the profile's target,
@@ -26,7 +26,7 @@ function versus(value, lo, hi) {
   return 'within'
 }
 
-function EnvironmentSection({ environment, profileName }) {
+function EnvironmentSection({ environment, profileName, place }) {
   const { days, targets, hubId } = environment
   const full = days.filter(d => d.coverageH >= PARTIAL_UNDER_H)
 
@@ -96,7 +96,7 @@ function EnvironmentSection({ environment, profileName }) {
     <section className="hp-section">
       <div className="hp-section-head">
         <h2 className="hp-section-title">Environment</h2>
-        <span className="hp-overlay-note">ESPlants hub {hubId}, last {days.length} days</span>
+        <span className="hp-overlay-note">From {hubLabel(place, hubId)}, last {days.length} days</span>
       </div>
 
       <h3 className="hp-subsection-title">Daily light</h3>

@@ -142,7 +142,6 @@ db.exec(`
     id        TEXT PRIMARY KEY,
     name      TEXT NOT NULL,
     species   TEXT,
-    location  TEXT,
     notes     TEXT,
     status    TEXT NOT NULL DEFAULT 'Active',
     dateAdded TEXT,
@@ -165,19 +164,25 @@ if (plantCols.includes('careProfile')) {
     WHERE profileId IS NULL
   `)
 }
-for (const col of ['dryThresholdPct', 'careProfile', 'dliMin', 'dliMax', 'vpdMin', 'vpdMax']) {
+// ESP-016 also dropped the per-plant location: a plant's location is its hub's name
+for (const col of ['dryThresholdPct', 'careProfile', 'dliMin', 'dliMax', 'vpdMin', 'vpdMax', 'location']) {
   if (plantCols.includes(col)) db.exec(`ALTER TABLE plants DROP COLUMN ${col}`)
 }
 
+// A hub's name is the room it's in ("Landing"), and it doubles as the
+// location of every plant whose probe is on it (ESP-016). Until it's named,
+// name is just the hub's ID.
 db.exec(`
   CREATE TABLE IF NOT EXISTS hubs (
     id       TEXT PRIMARY KEY,
     name     TEXT,
-    location TEXT,
     firmware TEXT,
     lastSeen INTEGER
   )
 `)
+if (db.prepare('PRAGMA table_info(hubs)').all().some(c => c.name === 'location')) {
+  db.exec('ALTER TABLE hubs DROP COLUMN location')
+}
 
 // One row per hub channel. Created automatically the first time a hub reports
 // that channel; plantId stays NULL until someone assigns it on the Hub Setup page.

@@ -228,3 +228,20 @@ Same format as `.context/DECISIONS.md`. Fold these in when handing the feature o
 - Shaded bands were tried first and dropped: humidity's and temperature's overlapped into unreadable mud on a phone.
 
 **Consequences**: (+) Settings anyone can fill in from a plant tag; the chart answers "is everything within profile?" at a glance. (-) The derived VPD band uses one average temperature for the whole window.
+
+---
+
+## ESP-016: A plant's location is its hub's name
+
+**Date**: 2026-12-04
+**Status**: Accepted
+
+**Context**: Plants sit close to the hub their probe is plugged into, and the hub supplies their light, temperature and humidity. A separate location on each plant duplicated that and could drift out of sync with where the hub actually is.
+
+**Decision**:
+- Plants have no location field. `PLANT_SELECT` returns `location` as the name of the hub the plant's probe is on, or null while that hub is unnamed (its name is then just its ID).
+- Hubs have one setting, a room name ("Landing"), which replaces the separate name and location. The Hubs page asks for it as "Room name: shown as the location of every plant on this hub".
+- `hubLabel()` words a hub consistently: "the Landing hub" once named, "ESPlants hub hub-1" before.
+- The simulator's `--setup` names the demo hub "Living room". `db.js` drops the old `plants.location` and `hubs.location` columns (dev data only).
+
+**Consequences**: (+) One name per room, set once. (-) A plant without a probe has no location; it gets one when its probe is assigned.

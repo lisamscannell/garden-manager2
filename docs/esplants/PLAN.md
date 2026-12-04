@@ -79,10 +79,10 @@ care_profiles (id, name UNIQUE, description, dryThresholdPct, soakToPct,
                dliMin, dliMax, rhMin, rhMax, tempMinC, tempMaxC,
                feedEveryWeeks)                          -- shared care plan; NULL = don't check (ESP-011, ESP-014)
 
-plants (id, name, species, location, notes, status DEFAULT 'Active', dateAdded,
-        profileId)                                     -- watering point + targets come from the profile
+plants (id, name, species, notes, status DEFAULT 'Active', dateAdded,
+        profileId)                                     -- location = its probe's hub name (ESP-016)                                     -- watering point + targets come from the profile
 
-hubs (id, name, location, firmware, lastSeen)
+hubs (id, name, firmware, lastSeen)                -- name = the room, e.g. 'Landing' (ESP-016)
 
 sensors (id,              -- e.g. 'hub-1-ch03'
          hubId, channel, plantId NULL,   -- NULL = not assigned yet
@@ -130,7 +130,7 @@ Read/manage routes:
 - `GET /api/hubs`, plus hub sensors with their latest reading.
 - `PUT /api/sensors/:id`: assign a plant, set calibration.
 - `POST /api/sensors/:id/calibrate` with `{ point: 'dry' | 'wet' }`: stores the probe's current LIVE reading as that point, and refuses swapped or too-close dry/wet pairs (ESP-012).
-- `PUT /api/hubs/:id` with `{ name, location }`: rename a hub.
+- `PUT /api/hubs/:id` with `{ name }`: name a hub after its room; it becomes the location of its plants.
 - `POST /api/plants/:id/events` with `{ type, ts?, note? }`: care log ("I watered it" is `{ type: 'watered' }`). `DELETE /api/events/:id` removes one, e.g. a false detection.
 - `GET /api/plants/:id/export.csv?days=30`: raw readings for spreadsheets.
 - `GET /api/plants/:id/environment?days=90`: the plant's hub summarized per local day (DLI, hours above 100 lux, temp/RH min-max, VPD avg/min/max, hours of readings) plus the profile's targets.

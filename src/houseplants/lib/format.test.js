@@ -1,7 +1,7 @@
 // Run with: npm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { dryIn, duration, listNames, mv, tempF, timeAgo, wifi } from './format.js'
+import { dryIn, duration, hubLabel, listNames, mv, tempF, timeAgo, wifi } from './format.js'
 
 test('timeAgo', () => {
   const now = 1_800_000_000
@@ -35,4 +35,10 @@ test('tempF, mv, wifi, duration', () => {
   assert.equal(wifi(-75), 'weak (-75 dBm)')
   assert.equal(duration(5400), '2 h')
   assert.equal(duration(86400 * 3), '3 days')
+})
+
+test('hubLabel uses the room name once a hub is named', () => {
+  assert.equal(hubLabel('Landing', 'hub-1'), 'the Landing hub')
+  assert.equal(hubLabel('hub-1', 'hub-1'), 'ESPlants hub hub-1')
+  assert.equal(hubLabel(null, 'hub-1'), 'ESPlants hub hub-1')
 })

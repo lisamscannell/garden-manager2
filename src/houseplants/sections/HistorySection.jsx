@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import XYChart from '../charts/XYChart'
 import { niceDomain } from '../charts/scale'
-import { cToF } from '../lib/format'
+import { cToF, hubLabel } from '../lib/format'
 
 // Moisture over time with the plant's watering line and care events, plus
 // optional overlays from its hub's sensors (Gaggiuino-style multiplot):
@@ -131,7 +131,7 @@ function HistorySection({ data, days, onDaysChange, now }) {
           </button>
         ))}
         <span className="hp-overlay-note">
-          {plant.hubId ? `Light and air from ESPlants hub ${plant.hubId}` : ''}
+          {plant.hubId ? `Light and air from ${hubLabel(plant.location, plant.hubId)}` : ''}
         </span>
       </div>
     </section>

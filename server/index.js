@@ -492,8 +492,12 @@ function careCheckFor(plant, sensor, series, status, now) {
 
 // A plant row plus its care profile's settings. Every plant route reads plants
 // through this, so the watering point and targets always come from the profile.
+// location is the name of the hub the plant's probe is on (ESP-016), or null
+// while that hub is still unnamed (its name is then just its ID).
 const PLANT_SELECT = `
-  SELECT p.*, c.name AS profileName, COALESCE(c.dryThresholdPct, 30) AS dryThresholdPct,
+  SELECT p.*,
+         (SELECT NULLIF(h.name, h.id) FROM sensors s JOIN hubs h ON h.id = s.hubId WHERE s.plantId = p.id) AS location,
+         c.name AS profileName, COALESCE(c.dryThresholdPct, 30) AS dryThresholdPct,
          c.soakToPct, c.dliMin, c.dliMax, c.rhMin, c.rhMax, c.tempMinC, c.tempMaxC, c.feedEveryWeeks
   FROM plants p LEFT JOIN care_profiles c ON c.id = p.profileId`;
 const getPlant = (id) => db.prepare(`${PLANT_SELECT} WHERE p.id = ?`).get(id);
@@ -519,7 +523,7 @@ app.get("/api/plants", (req, res) => {
   res.json(plants);
 });
 
-const PLANT_FIELDS = ["name", "species", "location", "notes", "status", "profileId"];
+const PLANT_FIELDS = ["name", "species", "notes", "status", "profileId"];
 function plantFromBody(body) {
   const p = Object.fromEntries(PLANT_FIELDS.map((f) => [f, body[f] ?? null]));
   p.name = typeof p.name === "string" ? p.name.trim() : "";
@@ -544,8 +548,8 @@ app.post("/api/plants", (req, res) => {
   if (problem) return res.status(400).json({ error: problem });
   const id = newId("plant");
   db.prepare(
-    `INSERT INTO plants (id, name, species, location, notes, status, dateAdded, profileId)
-     VALUES (@id, @name, @species, @location, @notes, COALESCE(@status, 'Active'), @dateAdded, @profileId)`,
+    `INSERT INTO plants (id, name, species, notes, status, dateAdded, profileId)
+     VALUES (@id, @name, @species, @notes, COALESCE(@status, 'Active'), @dateAdded, @profileId)`,
   ).run({ ...plant, id, dateAdded: new Date().toISOString().split("T")[0] });
   res.json(getPlant(id));
 });
@@ -556,7 +560,7 @@ app.put("/api/plants/:id", (req, res) => {
   const problem = plantProblem(plant);
   if (problem) return res.status(400).json({ error: problem });
   db.prepare(
-    `UPDATE plants SET name = @name, species = @species, location = @location, notes = @notes,
+    `UPDATE plants SET name = @name, species = @species, notes = @notes,
        status = COALESCE(@status, status), profileId = @profileId
      WHERE id = @id`,
   ).run({ ...plant, id: req.params.id });
@@ -1005,17 +1009,14 @@ app.post("/api/sensors/:id/calibrate", (req, res) => {
   res.json(db.prepare("SELECT * FROM sensors WHERE id = ?").get(sensor.id));
 });
 
-// PUT { name, location } renames a hub, e.g. "Living room hub"
+// PUT { name } names a hub after its room, e.g. "Landing". Every plant on the
+// hub shows this as its location (ESP-016). A blank name resets it to the ID.
 app.put("/api/hubs/:id", (req, res) => {
   if (!db.prepare("SELECT 1 FROM hubs WHERE id = ?").get(req.params.id)) {
     return res.status(404).json({ error: "Hub not found" });
   }
   const text = (v) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 60) : null);
-  db.prepare("UPDATE hubs SET name = COALESCE(?, id), location = ? WHERE id = ?").run(
-    text(req.body?.name),
-    text(req.body?.location),
-    req.params.id,
-  );
+  db.prepare("UPDATE hubs SET name = COALESCE(?, id) WHERE id = ?").run(text(req.body?.name), req.params.id);
   res.json(db.prepare("SELECT * FROM hubs WHERE id = ?").get(req.params.id));
 });
 
