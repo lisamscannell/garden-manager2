@@ -1,0 +1,230 @@
+# ESPlants: decisions
+
+Same format as `.context/DECISIONS.md`. Fold these in when handing the feature over.
+
+---
+
+## ESP-001: The hub sends raw millivolts; the server calibrates
+
+**Date**: 2026-12-03
+**Status**: Accepted
+
+**Context**: Each capacitive probe reads a slightly different voltage for "bone dry" and "soaking wet". Something has to turn millivolts into a moisture %.
+
+**Decision**: The hub only sends raw millivolts. Each probe's dry/wet points live in the `sensors` table, and the server converts to % when data is read.
+
+**Consequences**:
+- (+) Recalibrating is a button on the Hub Setup page, never a firmware reflash; old readings are reinterpreted automatically
+- (-) % and watering detection are computed per request (cheap at this data size)
+
+**Relevant code**: `server/analytics.js`, `server/index.js` (Houseplant telemetry section)
+
+---
+
+## ESP-002: Hub key in an environment variable; analytics in its own file
+
+**Date**: 2026-12-03
+**Status**: Accepted
+
+**Decision**:
+- The shared secret is `process.env.HUB_KEY` (`.env` in dev, PM2 in production), NOT the `settings` table, because `GET /api/settings` returns that whole table to anyone.
+- The pure math lives in `server/analytics.js` so `npm test` can test it without starting the server.
+
+**Consequences**:
+- (-) `ship.bat`, `server-install.sh` and `install-garden.sh` copy server files by name; `server/analytics.js` was added to all three, and any future server file must be too.
+
+---
+
+## ESP-003: One care log instead of a watering log
+
+**Date**: 2026-12-03
+**Status**: Accepted
+
+**Context**: The UI ideas (`IDEAS.md`) want repotting, fertilizing, moving and notes as chart markers, not just waterings. A repot also explains a jump in drying rate.
+
+**Decision**: `care_events (id, plantId, ts, type, source, note)` replaced `watering_events`. Watering detection only reads and writes `type = 'watered'`. `db.js` copies any old `watering_events` rows over and drops that table (it never reached production).
+
+**Consequences**:
+- (+) One table and one route (`POST /api/plants/:id/events`) for every kind of event
+- (-) Deleting a false detection is undone if the probe is later recalibrated or reassigned, since that re-runs detection over the whole history
+
+---
+
+## ESP-004: Target bands stored per plant; presets live in the UI
+
+**Date**: 2026-12-03
+**Status**: Superseded by ESP-011
+
+**Decision**: `plants` gets `careProfile, dliMin, dliMax, vpdMin, vpdMax`. A care profile (e.g. "Tropical") is a preset in the frontend that fills in those numbers; the plant keeps its own copy, so it can be tweaked without affecting other plants. `careProfile` only records which preset was used.
+
+**Consequences**: (+) No profiles table to manage. (-) Changing a preset doesn't update plants that already used it.
+
+---
+
+## ESP-005: Live probe mode is in memory, driven by check-ins
+
+**Date**: 2026-12-03
+**Status**: Accepted
+
+**Context**: The Gaggiuino-style live view (raw mV every couple of seconds) needs the hub to switch to fast sampling on request. The hub can't receive incoming connections behind home NAT, so it has to ask.
+
+**Decision**:
+- The hub checks in with an empty upload every minute; every telemetry response carries `liveUntil`.
+- While live, it posts samples with `live: true` every ~2 s. The server keeps the last 300 per hub in memory and never writes them to the database.
+
+**Rationale**: Storing live samples would pollute the history and make a probe dunked in water look like a watering. In memory is fine because PM2 runs a single process; a restart just ends the session.
+
+**Consequences**:
+- (+) No new auth route for the device; the existing `X-Hub-Key` upload carries everything
+- (-) Up to a minute before live mode starts, so the UI should offer 5+ minute sessions
+- (-) ~1,440 check-ins a day per hub (trivial for the server; they only touch `hubs.lastSeen`)
+
+---
+
+## ESP-006: Hub health history in `hub_status`
+
+**Date**: 2026-12-03
+**Status**: Accepted
+
+**Decision**: An optional `system` block on uploads (`rssi, uptimeS, freeHeap, buffered, resetReason`) is stored as one row per upload that has readings (about 96 a day), so WiFi signal and memory can be charted over time.
+
+**Consequences**: (-) Rows are stamped with the server's receive time, so a simulator backfill creates no status history; only live runs and the real hub do.
+
+---
+
+## ESP-007: Hand-rolled SVG charts, no chart library
+
+**Date**: 2026-12-04
+**Status**: Accepted
+
+**Decision**: One small chart engine in `src/houseplants/charts/` (`scale.js`, `XYChart`, `Sparkline`, `BarChart`, `CalendarHeatmap`), drawn as inline SVG.
+
+**Rationale**: Matches the app's minimal-dependency style, and the charts we want (aligned cycle ghosts, care markers, gaps at outages, a crosshair that reads every series) are custom anyway. Lisa can read and change all of it.
+
+**Consequences**: (-) We own axis ticks, hover and resizing; kept small by building them once.
+
+---
+
+## ESP-008: Houseplants UI in a feature folder with shared components
+
+**Date**: 2026-12-04
+**Status**: Accepted
+
+**Context**: Garden Manager keeps one file per route in `src/pages/`, has no shared components or hooks, and puts all styles in `App.css`. The Houseplants UI is ~25 files that share charts and widgets.
+
+**Decision**:
+- All new UI lives in `src/houseplants/` (`pages/`, `sections/`, `charts/`, `components/`, `lib/`). Lisa's code changes in two places only: a `/plants/*` route and a nav link in `App.jsx`.
+- Shared components and small hooks (`useWidth`, `usePolling`) are allowed inside that folder.
+- Styles go in `src/houseplants/houseplants.css`, using the existing CSS variables plus a few chart colors.
+- Unchanged: plain JS, `useState` only (no Context or state library), plain `fetch`, page-as-form editing.
+
+**Consequences**: (+) Easy to review and hand over; charts fixed once apply everywhere. (-) Two code styles in one app; the folder's README section in `UI_ARCHITECTURE.md` explains why.
+
+---
+
+## ESP-009: °F by default
+
+**Date**: 2026-12-04
+**Status**: Accepted
+
+**Decision**: Temperatures are stored in °C (what the sensor reports) and shown in °F by default, with a `tempUnit` setting stored like the frost dates (settings table, cached in localStorage).
+
+---
+
+## ESP-010: Plant detail is one scrolling page of sections
+
+**Date**: 2026-12-04
+**Status**: Accepted
+
+**Decision**: PlantDetail stacks independent section components in priority order (header, cycle, history, environment, care log, probe) rather than tabs.
+
+**Rationale**: Better on a phone (one thumb, no hunting for tabs), and because sections are separate components, switching to tabs later is cheap.
+
+---
+
+## ESP-011: Care profiles are shared and linked, with their own page
+
+**Date**: 2026-12-04
+**Status**: Accepted (supersedes ESP-004)
+
+**Context**: Copying a preset's numbers onto each plant (ESP-004) meant changing the watering point for five ferns meant editing five plants, and there was no way to save your own settings for future plants.
+
+**Decision**:
+- `care_profiles (id, name UNIQUE, description, dryThresholdPct, dliMin, dliMax, vpdMin, vpdMax)`. Plants have `profileId`; their watering point and targets come from the profile (every plant query joins it, see `PLANT_SELECT` in `server/index.js`).
+- Editing a profile changes every plant using it, like a Gaggiuino profile. The edit form names the plants that will change.
+- Five starter profiles are inserted only when the table is empty, so deleting or renaming one sticks. All profiles are editable.
+- A profile in use can't be deleted (409, naming the plants); every plant always has a profile.
+- UI: profiles get their own page, `/plants/profiles` (list, create, edit, delete). The plant form keeps only "About this plant" and a profile picker. A Houseplants sub-nav (Plants, Profiles) links them.
+
+**Consequences**:
+- (+) One change updates every plant that should change; custom profiles are reusable.
+- (-) A one-off plant needs its own profile to get unusual settings. Per-plant overrides can be added later if that gets annoying.
+- `db.js` migrates dev databases from the ESP-004 columns (never shipped).
+
+---
+
+## ESP-012: Calibration uses live samples, with mix-up guards
+
+**Date**: 2026-12-04
+**Status**: Accepted
+
+**Context**: The plan had "Record dry / Record wet" store the latest reading. Stored readings arrive every 15 minutes, so tapping "Record wet" right after dipping the probe would save a reading from before the dip: a silently wrong calibration.
+
+**Decision**:
+- `POST /api/sensors/:id/calibrate` uses the median of the channel's last 5 live samples from the past 15 s, never stored readings. Without live samples it returns 409.
+- The Calibrate page starts live mode on open (10 min), shows the live mV with a trace and a Steady/Settling indicator, enables Record only when the last 5 samples are within 40 mV, and stops live mode when you leave.
+- The server refuses a calibration where wet is higher than dry (steps swapped) or the two are under 200 mV apart (probe not in water, or faulty). A working probe differs by about 1,000 mV or more.
+
+**Consequences**: (+) A calibration can't be saved from stale or mixed-up readings. (-) Calibrating needs the hub online, and live mode takes up to a minute to start.
+
+---
+
+## ESP-013: Cycles are compared by half-life; repeat waterings merge
+
+**Date**: 2026-12-04
+**Status**: Accepted
+
+**Decision**:
+- `GET /api/plants/:id/cycles` splits the last 90 days at waterings (`buildCycles` in `analytics.js`). The current cycle always exists from the moment of watering, even before its first reading.
+- The Cycles section compares the current cycle with recent ones by **half-life**, not %/day. Pots dry roughly exponentially (fast when wet), so a cycle 2 days in always has a higher %/day than whole past cycles; the first version reported "17% faster" for a cycle that was tracking its predecessor almost exactly. A half-life is the same at any point in the cycle.
+- A manual "I watered it" within 10 minutes of another manual watering returns the existing one instead of adding a duplicate (double taps produced 13 waterings in 7 seconds during testing). The button turns into "Watering logged. Undo".
+
+**Consequences**: (-) Half-life needs ~8 hours of readings, so a brand-new cycle shows "the comparison appears once there are about 8 hours of readings".
+
+---
+
+## ESP-014: The profile is a care plan, and the Care check steers by it
+
+**Date**: 2026-12-04
+**Status**: Accepted
+
+**Context**: A profile only drew a dashed line and a green band. Nothing told you what to change, and it wasn't clear what a profile was for beyond the watering point.
+
+**Decision**:
+- Profiles gain `soakToPct` (what a good watering should reach), `tempMinC` / `tempMaxC` (stored in °C, typed and shown in °F) and `feedEveryWeeks`. Any setting but the watering point can be blank, which skips that check. The five starters get values for all of them.
+- `careCheck` in `analytics.js` judges six parts of the plan from the last finished cycle, the latest watering's peak, the hub's last 7 full days and the care log: **watering** (late: > 12 h below the line; early: still 25+ points above it), **soaking** (peak more than 5 under soak-to), **light**, **air**, **temperature** (the week's lowest and highest) and **feeding** (due after N weeks; rests November to February).
+- The server returns verdicts and numbers (`status`, `reason`, facts); `src/houseplants/lib/careCheck.js` writes the sentences and advice. Units and wording stay in the app.
+- Shown as a Care check section at the top of each plant page (problems first, "I fed it" when feeding is due), and as the single most important issue on each plant card (`topIssue`, most harmful first; "Needs water" is skipped because the list already groups by it).
+- The profile form is organized by the plan (Watering, Light, Air, Temperature, Feeding), each section saying what the Care check does with it.
+
+**Consequences**:
+- (+) Every profile setting now leads to advice.
+- (-) The feeding season is fixed to March-September (`GROWING_MONTHS`, a shortcut comment marks it).
+- (-) Plants on one hub share light and air, so their light and air verdicts match; expected with one sensor set per hub.
+
+---
+
+## ESP-015: Profiles set humidity, not VPD; profile ranges show on the History chart
+
+**Date**: 2026-12-04
+**Status**: Accepted (changes the air part of ESP-014)
+
+**Context**: VPD was too technical as a profile setting: care guides, plant tags and humidifiers all speak relative humidity, and nobody knows a fern's VPD offhand.
+
+**Decision**:
+- Profiles store `rhMin` / `rhMax` (%) instead of a VPD range. Starters: tropical foliage 40-60, humidity lover 55-75, drought tolerant 30-50, bright-light tree 40-60, succulent 20-40. The Care check's air row judges the week's average humidity.
+- VPD stays on the Environment section, with its target **derived** from the humidity range at the room's average temperature over full days (`vpdBandFromRh`), and the chart says so ("55 to 75% at this room's average 70°F"). The heat side of VPD is covered by the temperature range.
+- The History chart shows the profile's ranges: labelled lines for the watering point and soak level; dashed range lines in the series' color for humidity and temperature when those overlays are on; a soft orange highlight under any stretch of a line outside its range (including moisture below the watering point); and the readout flags out-of-range values ("Humidity 45% below 55 to 75%"). Light has no range here: its target is a daily total, shown on Environment.
+- Shaded bands were tried first and dropped: humidity's and temperature's overlapped into unreadable mud on a phone.
+
+**Consequences**: (+) Settings anyone can fill in from a plant tag; the chart answers "is everything within profile?" at a glance. (-) The derived VPD band uses one average temperature for the whole window.

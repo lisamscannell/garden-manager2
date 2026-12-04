@@ -1,0 +1,67 @@
+# ESPlants
+
+Houseplant telemetry for Garden Manager: an ESP32 hub with soil probes, a light
+sensor and a temp/humidity sensor, plus Houseplants pages in the app. A
+Christmas surprise for Lisa, built in a private copy of her repo; these docs are
+kept apart from her `.context/` until the hand-over (plan step 8).
+
+| File | What's in it |
+|---|---|
+| `PLAN.md` | The full plan: hardware, simulation, schema, API, firmware layout, deployment gotchas |
+| `IDEAS.md` | Gaggiuino-style UI ideas (cycle graphs, VPD, diagnostics, live mode...) |
+| `DECISIONS.md` | ESPlants decision records (ESP-001...) |
+| `UI_ARCHITECTURE.md` | How the Houseplants UI is organized (draft) |
+
+## Status
+
+**Last updated**: 2026-12-03
+
+Done:
+- Server: schema, `POST /api/telemetry` (with `HUB_KEY`), plants / hubs / sensors / readings routes, calibration, watering detection, analytics with unit tests
+- Simulator: `scripts/simulate-hub.js` with backfill, live replay, demo setup, check-ins, live probe mode
+- "Design now" groundwork for the UI ideas:
+  - care log (`care_events`) replacing the watering log
+  - per-plant target bands (DLI, VPD) and care profile name
+  - hub health (`system` block, `hub_status` table, `/api/hubs/:id/status`)
+  - live probe mode (`/api/hubs/:id/live`, `live: true` uploads)
+  - VPD in readings, CSV export
+
+- UI slices 1-2 (`src/houseplants/`): skeleton, `/plants` route and nav link, plant list with the soil column, sparklines and status groups. Checked in Chrome DevTools at 375 px and 1280 px, healthy and hub-offline states.
+- UI slice 3: PlantForm (add, edit, delete): about the plant and a care-profile picker. Cards open the edit form until PlantDetail exists; then cards go to the detail page and Edit moves there. Plants without a working probe are grouped under "Needs setup".
+- Care profiles (ESP-011): shared, linked profiles in the `care_profiles` table, seeded with five starters. `/plants/profiles` lists them with the plants using each; the profile form holds the watering-point slider and light/VPD targets, and warns which plants an edit will change. Houseplants sub-nav (Plants, Profiles). The simulator's `--setup` gives demo plants profiles and waters them around their profile's watering point.
+- Server fix: saving a plant no longer writes the computed watering status ("Needs water") into the `plants.status` column.
+- UI slice 4: Hubs page (`/plants/hubs`, third sub-nav tab). Each ESPlants hub with online status, last heard from, WiFi, uptime, firmware, air readings (°F), rename; each probe channel with its reading, a plant picker (moving a plant between channels is shown in the option), and calibration. Calibration is a guided three-step flow on live readings (ESP-012).
+- UI slice 5: chart engine (`charts/scale.js` with tests, `charts/XYChart.jsx`, `lib/useWidth.js`) and the plant detail page (`/plants/:id`): soil column + big moisture number header, "I watered it", Edit (page-as-form, delete returns to the list), and the History section: 7/14/30/90-day moisture with the watering line, care-event markers, and toggleable light / humidity / temperature overlays from the plant's own hub. Plant cards now open the detail page.
+- UI slice 6: Cycles (ESP-013). Server `buildCycles` + `GET /api/plants/:id/cycles`; the Cycles section on the plant page draws every cycle from the moment of watering (current bold, a chosen comparison cycle in sage, older ones as ghosts, a dashed forecast to the watering line), a one-line half-life comparison, the current cycle's stats, and a past-cycles table where tapping a date picks the comparison. "I watered it" now has Undo, and repeat taps within 10 minutes merge.
+- UI slice 7: Environment and Care log sections on the plant page. Environment: a GitHub-style daily light calendar (hue = below / in / above the profile's DLI target, below-target days shaded by brightness, partial days dashed), plain facts (hours of light, daily temperature range and swing, humidity range), and daily VPD against the profile's target band, each with a one-line verdict and advice. Care log: full history, filter (Everything / Care / Waterings), add with backdating and a note, delete. Server `dailyEnvironment` + two endpoints; XYChart gained a `band` layer.
+- Care plans (ESP-014): profiles gained soak-to, temperature range and feeding interval; every plant gets a Care check (watering, soaking, light, air, temperature, feeding) shown at the top of its page with advice, and its top issue shows on its plant card. The profile form is organized by the plan and says what each setting does.
+- Humidity instead of VPD in profiles (ESP-015); Environment's VPD target is derived from it. The History chart shows the profile's ranges (labelled watering and soak lines, dashed humidity/temperature ranges, orange highlight where a line leaves its range, readout flags).
+- Profile section on the plant page (after the Care check): the same facts as the profile card (shared `components/ProfileFacts.jsx`), which plants share it, "Change profile" (switches in place) and "Edit this profile" (opens it on the Profiles page via route state and returns to the plant).
+- Branding: the ESPlants icon (`brand/`, `components/EsplantsMark.jsx`) in the main nav ("ESPlants") and the first-run empty state; copy calls the device "your ESPlants hub".
+- Touched Lisa's code in three places: route + nav link in `App.jsx`, and a phone rule in `App.css` so five nav links wrap onto their own row.
+
+Next:
+1. Houseplants UI, continuing the build order in `UI_ARCHITECTURE.md` section 11: Probe section on the plant page (raw mV, calibration, link to live probe), the Live Probe page, and polish (raw-values toggle, CSV export link, °F/°C setting)
+2. ESP32 firmware with `SIMULATE=1` (follow the check-in / live / system contract in `PLAN.md` → API)
+3. Hardware bring-up when parts arrive
+
+Open items:
+- Parts ordered? Shipping and probe prep are the slowest part of the plan.
+- `server/garden.db` is tracked in Lisa's repo despite `.gitignore`; never commit it from here.
+
+## Running it
+
+```powershell
+copy .env.example .env      # then put any long random string in HUB_KEY
+npm run dev                 # app + API
+npm run sim -- --backfill 30d --setup   # a month of fake data, 8 demo plants
+npm run sim -- --live       # keep a fake hub running (Ctrl+C to stop)
+npm test                    # analytics unit tests
+```
+
+## Where the code is
+
+- `server/db.js`: telemetry tables (search "Houseplant telemetry")
+- `server/index.js`: all telemetry routes (same heading)
+- `server/analytics.js`: moisture %, smoothing, watering detection, drying rate, status, DLI, VPD
+- `scripts/simulate-hub.js`: the fake hub; the comment at the top explains the model

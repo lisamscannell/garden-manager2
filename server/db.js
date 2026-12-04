@@ -70,18 +70,104 @@ db.exec(`
 // sensor. Timestamps (ts, lastSeen) are Unix seconds because that is what the
 // device sends; the UI turns them into local dates.
 
+// Care profiles are a plant's care plan: when to water and how deeply, the
+// light, air and temperature it likes, and how often to feed it. Plants point
+// at a profile, so editing a profile changes every plant that uses it
+// (ESP-011), and the Care check compares each plant against it (ESP-014).
+// A NULL setting means "don't check this".
 db.exec(`
-  CREATE TABLE IF NOT EXISTS plants (
+  CREATE TABLE IF NOT EXISTS care_profiles (
     id              TEXT PRIMARY KEY,
-    name            TEXT NOT NULL,
-    species         TEXT,
-    location        TEXT,
-    notes           TEXT,
+    name            TEXT NOT NULL UNIQUE,
+    description     TEXT,
     dryThresholdPct REAL NOT NULL DEFAULT 30,
-    status          TEXT NOT NULL DEFAULT 'Active',
-    dateAdded       TEXT
+    soakToPct       REAL,
+    dliMin          REAL,
+    dliMax          REAL,
+    rhMin           REAL,
+    rhMax           REAL,
+    tempMinC        REAL,
+    tempMaxC        REAL,
+    feedEveryWeeks  REAL
   )
 `)
+for (const col of ['soakToPct REAL', 'rhMin REAL', 'rhMax REAL', 'tempMinC REAL', 'tempMaxC REAL', 'feedEveryWeeks REAL']) {
+  try {
+    db.exec(`ALTER TABLE care_profiles ADD COLUMN ${col}`)
+  } catch (_) { /* column already exists */ }
+}
+
+// Starter profiles. The numbers are general houseplant guidance:
+//   dryThresholdPct  ask for water at or below this calibrated %
+//   soakToPct        a thorough watering should bring it up to about this %
+//   DLI              mol/m²/day (low light ~2-5, bright ~10-20)
+//   rhMin/rhMax      relative humidity %, as care guides give it. VPD is derived
+//                    from this at the room's temperature, not stored (ESP-015)
+//   tempMinC/MaxC    comfortable range (stored in °C, shown in °F)
+//   feedEveryWeeks   fertilize this often in the growing season
+const STARTERS = [
+  ['profile-tropical', 'Tropical foliage', 'Monstera, pothos, philodendron', 35, 85, 4, 10, 40, 60, 18.3, 29.4, 4],
+  ['profile-humid', 'Humidity lover', 'Calathea, ferns, peace lily', 45, 90, 2, 6, 55, 75, 18.3, 26.7, 6],
+  ['profile-drought', 'Drought tolerant', 'Snake plant, ZZ plant', 15, 80, 3, 12, 30, 50, 15.6, 29.4, 8],
+  ['profile-bright', 'Bright-light tree', 'Fiddle leaf fig, rubber plant', 30, 85, 10, 20, 40, 60, 18.3, 29.4, 4],
+  ['profile-succulent', 'Succulent or cactus', 'Echeveria, jade, cacti', 10, 80, 12, 30, 20, 40, 10.0, 32.2, 8],
+]
+// Added only when the table is empty, so deleting or renaming one sticks
+if (!db.prepare('SELECT 1 FROM care_profiles').get()) {
+  const seed = db.prepare(`
+    INSERT INTO care_profiles (id, name, description, dryThresholdPct, soakToPct, dliMin, dliMax,
+      rhMin, rhMax, tempMinC, tempMaxC, feedEveryWeeks)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `)
+  for (const row of STARTERS) seed.run(...row)
+} else {
+  // Dev databases from before ESP-014: give the starters their new settings
+  const fill = db.prepare(`
+    UPDATE care_profiles SET soakToPct = ?, tempMinC = ?, tempMaxC = ?, feedEveryWeeks = ?
+    WHERE id = ? AND soakToPct IS NULL AND tempMinC IS NULL AND feedEveryWeeks IS NULL
+  `)
+  for (const r of STARTERS) fill.run(r[4], r[9], r[10], r[11], r[0])
+  // ESP-015: humidity replaced the VPD range. Give the starters theirs, then
+  // drop the old columns (dev data only; this never shipped).
+  const fillRh = db.prepare('UPDATE care_profiles SET rhMin = ?, rhMax = ? WHERE id = ? AND rhMin IS NULL AND rhMax IS NULL')
+  for (const r of STARTERS) fillRh.run(r[7], r[8], r[0])
+  const profileCols = db.prepare('PRAGMA table_info(care_profiles)').all().map(c => c.name)
+  for (const col of ['vpdMin', 'vpdMax']) {
+    if (profileCols.includes(col)) db.exec(`ALTER TABLE care_profiles DROP COLUMN ${col}`)
+  }
+}
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS plants (
+    id        TEXT PRIMARY KEY,
+    name      TEXT NOT NULL,
+    species   TEXT,
+    location  TEXT,
+    notes     TEXT,
+    status    TEXT NOT NULL DEFAULT 'Active',
+    dateAdded TEXT,
+    profileId TEXT REFERENCES care_profiles(id)
+  )
+`)
+
+// Dev databases from before ESP-011 kept targets on each plant. Point those
+// plants at the profile they were copied from (or the first one), then drop
+// the old per-plant columns. Never shipped, so this only touches dev data.
+try {
+  db.exec('ALTER TABLE plants ADD COLUMN profileId TEXT REFERENCES care_profiles(id)')
+} catch (_) { /* column already exists */ }
+const plantCols = db.prepare('PRAGMA table_info(plants)').all().map(c => c.name)
+if (plantCols.includes('careProfile')) {
+  db.exec(`
+    UPDATE plants SET profileId = COALESCE(
+      (SELECT id FROM care_profiles WHERE name = plants.careProfile),
+      (SELECT id FROM care_profiles ORDER BY name LIMIT 1))
+    WHERE profileId IS NULL
+  `)
+}
+for (const col of ['dryThresholdPct', 'careProfile', 'dliMin', 'dliMax', 'vpdMin', 'vpdMax']) {
+  if (plantCols.includes(col)) db.exec(`ALTER TABLE plants DROP COLUMN ${col}`)
+}
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS hubs (
@@ -133,15 +219,46 @@ db.exec(`
   ) WITHOUT ROWID
 `)
 
+// Hub health, one row per upload that carried readings (the hub also checks in
+// every minute with no readings; those only update hubs.lastSeen). Optional:
+// every column can be NULL if the firmware doesn't send it.
 db.exec(`
-  CREATE TABLE IF NOT EXISTS watering_events (
+  CREATE TABLE IF NOT EXISTS hub_status (
+    hubId       TEXT NOT NULL,
+    ts          INTEGER NOT NULL,
+    rssi        INTEGER,
+    uptimeS     INTEGER,
+    freeHeap    INTEGER,
+    buffered    INTEGER,
+    resetReason TEXT,
+    PRIMARY KEY (hubId, ts)
+  ) WITHOUT ROWID
+`)
+
+// Everything that happens to a plant: watered, repotted, fertilized, moved,
+// pruned, or a free-text note. Shown as markers on the charts. source is
+// 'detected' (found in the moisture data) or 'manual' (logged in the app).
+db.exec(`
+  CREATE TABLE IF NOT EXISTS care_events (
     id      TEXT PRIMARY KEY,
     plantId TEXT NOT NULL REFERENCES plants(id),
     ts      INTEGER NOT NULL,
-    source  TEXT NOT NULL
+    type    TEXT NOT NULL,
+    source  TEXT NOT NULL,
+    note    TEXT
   )
 `)
-db.exec('CREATE INDEX IF NOT EXISTS idx_watering_plant_ts ON watering_events (plantId, ts)')
+db.exec('CREATE INDEX IF NOT EXISTS idx_care_plant_ts ON care_events (plantId, ts)')
+
+// care_events replaced watering_events before ESPlants shipped; carry over any
+// dev data from the older table.
+if (db.prepare("SELECT 1 FROM sqlite_master WHERE name = 'watering_events'").get()) {
+  db.exec(`
+    INSERT OR IGNORE INTO care_events (id, plantId, ts, type, source)
+      SELECT id, plantId, ts, 'watered', source FROM watering_events;
+    DROP TABLE watering_events;
+  `)
+}
 
 // Add plannedSowDate to existing databases that predate this column
 try {

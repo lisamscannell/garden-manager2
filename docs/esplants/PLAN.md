@@ -2,7 +2,7 @@
 
 A Christmas surprise for Lisa: an ESP32 sensor hub that monitors her houseplants, plus a new Houseplants section in Garden Manager that shows the data. Build the software now against simulated data. Swap in the real sensors when the parts arrive.
 
-Suggested place in the repo: `.context/PLANT_TELEMETRY_PLAN.md`. The repo's CLAUDE.md requires reading CURRENT_STATUS, CONVENTIONS and ARCHITECTURE first and updating `.context/` at the end of each session, so follow that.
+Lives in `docs/esplants/` with the other ESPlants docs (see `README.md` there for status). Lisa's `.context/` only points here until the hand-over.
 
 ---
 
@@ -75,8 +75,12 @@ Everything above the sensor read can be built and tested now. Only calibration, 
 
 ### Data model (add to `server/db.js`)
 ```sql
-plants (id, name, species, location, notes, dryThresholdPct DEFAULT 30,
-        status DEFAULT 'Active', dateAdded)
+care_profiles (id, name UNIQUE, description, dryThresholdPct, soakToPct,
+               dliMin, dliMax, rhMin, rhMax, tempMinC, tempMaxC,
+               feedEveryWeeks)                          -- shared care plan; NULL = don't check (ESP-011, ESP-014)
+
+plants (id, name, species, location, notes, status DEFAULT 'Active', dateAdded,
+        profileId)                                     -- watering point + targets come from the profile
 
 hubs (id, name, location, firmware, lastSeen)
 
@@ -87,7 +91,11 @@ sensors (id,              -- e.g. 'hub-1-ch03'
 
 moisture_readings (sensorId, ts, mv)          -- index (sensorId, ts)
 env_readings (hubId, ts, lux, tempC, rh)      -- index (hubId, ts)
-watering_events (id, plantId, ts, source)     -- source: 'detected' | 'manual'
+care_events (id, plantId, ts, type, source, note)
+                                              -- type: watered | repotted | fertilized | moved | pruned | note
+                                              -- source: 'detected' | 'manual'
+hub_status (hubId, ts, rssi, uptimeS, freeHeap, buffered, resetReason)
+                                              -- one row per upload that carried readings
 ```
 The device sends raw millivolts and the server applies calibration. That way recalibrating a probe never requires reflashing, and the old data can be reinterpreted.
 
@@ -109,15 +117,27 @@ Volume: 16 probes every 15 minutes is about 1,500 rows a day, roughly 560k a yea
 }
 ```
 - `ts` is Unix seconds (the ESP32 gets the time over NTP). Missing channels are simply omitted.
+- Optional `"system": { "rssi": -63, "uptimeS": 86400, "freeHeap": 190000, "buffered": 0, "resetReason": "POWERON" }`, stored in `hub_status` when the upload has readings.
+- **Check-in:** between 15-minute readings the hub posts `"readings": []` once a minute. That updates `lastSeen` and lets it hear about live mode quickly.
+- **Response:** `{ ok, inserted, skipped, liveUntil }`. `liveUntil` is a Unix time, or 0.
+- **Live probe mode:** while `liveUntil` is in the future, the hub samples every ~2 s and posts single readings with `"live": true` (moisture only is fine). The server keeps these in memory for the Live Probe page and never stores them, so dunking a probe doesn't look like a watering. Each live response carries the current `liveUntil`; 0 means stop.
 - Upsert the hub (lastSeen, firmware). Auto-create a `sensors` row for any hub/channel it hasn't seen before, left unassigned. Insert all rows in one transaction, then run watering detection on the affected sensors.
 
 Read/manage routes:
-- `GET/POST/PUT/DELETE /api/plants`
+- `GET/POST/PUT/DELETE /api/plants` (plants need a `profileId`)
+- `GET/POST/PUT/DELETE /api/profiles`: care profiles; GET lists the plants using each; DELETE refuses (409) while any plant uses it
 - `GET /api/plants/:id/readings?days=14`: calibrated %, watering events, and env data for that plant's hub.
 - `GET /api/hubs`, plus hub sensors with their latest reading.
 - `PUT /api/sensors/:id`: assign a plant, set calibration.
-- `POST /api/sensors/:id/calibrate` with `{ point: 'dry' | 'wet' }`: stores the latest reading as that point.
-- `POST /api/plants/:id/watered`: manual watering log.
+- `POST /api/sensors/:id/calibrate` with `{ point: 'dry' | 'wet' }`: stores the probe's current LIVE reading as that point, and refuses swapped or too-close dry/wet pairs (ESP-012).
+- `PUT /api/hubs/:id` with `{ name, location }`: rename a hub.
+- `POST /api/plants/:id/events` with `{ type, ts?, note? }`: care log ("I watered it" is `{ type: 'watered' }`). `DELETE /api/events/:id` removes one, e.g. a false detection.
+- `GET /api/plants/:id/export.csv?days=30`: raw readings for spreadsheets.
+- `GET /api/plants/:id/environment?days=90`: the plant's hub summarized per local day (DLI, hours above 100 lux, temp/RH min-max, VPD avg/min/max, hours of readings) plus the profile's targets.
+- `GET /api/plants/:id/events`: the whole care log, newest first.
+- `GET /api/plants/:id/cycles?count=8`: watering cycles with stats (length, peak, drain-off, rate, half-life, lowest, hours below the line, avg DLI and VPD) and points re-based to time since watering (ESP-013).
+- `GET /api/hubs/:id/status?days=7`: hub health history.
+- `POST /api/hubs/:id/live` with `{ minutes }` (0 stops) and `GET /api/hubs/:id/live`: live probe mode.
 
 ### Analytics (computed server-side when requested; keep it simple)
 - **Moisture %** = clamp((dryMv − mv) / (dryMv − wetMv) × 100, 0, 100), smoothed with a 3-sample median.
@@ -125,6 +145,7 @@ Read/manage routes:
 - **Drying rate:** linear fit of % over time since the last watering, skipping the first 2 h (drainage). Result is %/day.
 - **Days until dry** = (current % − dryThresholdPct) / rate.
 - **DLI:** PPFD ≈ lux × 0.0185 (a sunlight approximation), and DLI = Σ PPFD·Δt / 1,000,000 mol/m²/day. Label it as an estimate.
+- **VPD:** saturation pressure (Tetens) × (1 − RH/100), in kPa. Air VPD, not leaf VPD.
 - **Status:** Needs water (at or below threshold), Water soon (dry within 1.5 days), OK, or No data (no reading for 2 h or more).
 
 ### UI

@@ -1,0 +1,920 @@
+/* Houseplants (ESPlants) styles. Builds on Garden Manager's variables in
+   index.css; design notes in docs/esplants/UI_DESIGN.md. Classes start with
+   hp- so they never collide with the rest of the app. */
+
+:root {
+  --hp-wet:  #5b3d26;   /* damp soil; the moisture line on charts */
+  --hp-dry:  #e8d9c0;   /* dry soil */
+  --hp-sun:  #d39b2c;   /* light, DLI */
+  --hp-air:  #5f8590;   /* humidity, VPD */
+  --hp-warm: #b4583c;   /* temperature */
+  --hp-muted: #8a7a6a;  /* secondary text, same as the dashboard's */
+}
+
+.hp-page { max-width: 820px; }
+
+.hp-headline {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.35rem;
+  line-height: 1.35;
+  color: var(--moss);
+  max-width: 34ch;
+}
+
+.hp-subline {
+  font-size: 0.8rem;
+  color: var(--hp-muted);
+  margin-top: 0.35rem;
+}
+
+.hp-group { margin-top: 1.75rem; }
+
+.hp-card-list {
+  display: grid;
+  gap: 0.6rem;
+}
+
+@media (min-width: 720px) {
+  .hp-card-list { grid-template-columns: 1fr 1fr; }
+}
+
+/* ── Plant card ── */
+.hp-card {
+  display: grid;
+  grid-template-columns: 14px 1fr;
+  background: #fff;
+  border: 1px solid rgba(74,103,65,0.15);
+  border-radius: 10px;
+  overflow: hidden;            /* the soil column follows the card's rounded corners */
+}
+
+.hp-card-body {
+  padding: 0.75rem 1rem 0.8rem 0.9rem;
+  min-width: 0;
+}
+
+.hp-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.hp-plant-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--soil);
+  line-height: 1.2;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hp-card-pct {
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--soil);
+  font-variant-numeric: tabular-nums;
+}
+
+.hp-card-location {
+  font-size: 0.8rem;
+  color: var(--hp-muted);
+  margin-top: 0.1rem;
+}
+
+.hp-card-forecast {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--soil);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.hp-card-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-size: 0.8rem;
+  color: var(--hp-muted);
+  margin-top: 0.4rem;
+}
+
+/* ── Soil column: dark damp soil at the bottom, pale dry soil above ── */
+.hp-soil {
+  position: relative;
+  background: var(--hp-dry);
+}
+
+.hp-soil-wet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* a soft edge where damp soil meets dry, like water wicking upward */
+  background: linear-gradient(to bottom, #8a6a4c 0, var(--hp-wet) 6px);
+}
+
+.hp-soil-threshold {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1.5px dashed var(--cream);
+}
+
+.hp-soil-unknown {
+  background: repeating-linear-gradient(
+    -45deg, var(--hp-dry) 0 4px, #f3ead9 4px 8px
+  );
+}
+
+/* ── Sparkline ── */
+.hp-spark {
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin-top: 0.55rem;
+  overflow: visible;
+}
+
+.hp-spark-line {
+  fill: none;
+  stroke: var(--hp-wet);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;   /* keep the line thin when the SVG stretches */
+}
+
+.hp-spark-threshold {
+  stroke: var(--accent);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  opacity: 0.6;
+  vector-effect: non-scaling-stroke;
+}
+
+/* ── States ── */
+.hp-loading,
+.hp-error { font-size: 0.9rem; color: var(--hp-muted); }
+.hp-error { color: #8b4a0e; }
+
+.hp-empty p + p {
+  margin-top: 0.5rem;
+  color: var(--hp-muted);
+  font-size: 0.9rem;
+}
+
+/* Not reporting: keep the last known values visible but clearly out of date */
+.hp-card-stale .hp-soil,
+.hp-card-stale .hp-spark,
+.hp-card-stale .hp-card-pct { opacity: 0.45; }
+
+/* ── Plant list header and clickable cards ── */
+.hp-list-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.hp-card { position: relative; }
+.hp-card:hover { border-color: rgba(74,103,65,0.4); }
+
+.hp-card-open {
+  all: unset;
+  cursor: pointer;
+}
+/* Stretch the name button over the whole card, so anywhere on it opens the plant */
+.hp-card-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.hp-card-open:focus-visible::after {
+  outline: 2px solid var(--moss);
+  outline-offset: 2px;
+  border-radius: 10px;
+}
+
+/* ── Plant form ── */
+.hp-form-intro {
+  font-size: 0.88rem;
+  color: var(--hp-muted);
+  margin: -0.5rem 0 1rem;
+  max-width: 60ch;
+}
+
+.hp-field-hint {
+  font-size: 0.78rem;
+  color: var(--hp-muted);
+}
+
+.hp-profile-list {
+  display: grid;
+  gap: 0.5rem;
+}
+@media (min-width: 560px) {
+  .hp-profile-list { grid-template-columns: 1fr 1fr; }
+}
+
+.hp-profile {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid rgba(74,103,65,0.25);
+  border-radius: 9px;
+  background: var(--cream);
+  cursor: pointer;
+}
+.hp-profile input { accent-color: var(--moss); grid-row: span 2; align-self: center; }
+.hp-profile:has(input:checked) { border-color: var(--moss); background: var(--sky); }
+.hp-profile:has(input:focus-visible) { outline: 2px solid var(--moss); outline-offset: 2px; }
+.hp-profile-name { font-size: 0.9rem; font-weight: 500; color: var(--soil); }
+.hp-profile-examples { font-size: 0.78rem; color: var(--hp-muted); grid-column: 2; }
+
+/* Watering point: soil column preview beside the slider */
+.hp-threshold {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 1.25rem;
+  align-items: stretch;
+}
+.hp-threshold-preview {
+  display: grid;
+  min-height: 120px;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.hp-threshold-controls {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.6rem;
+}
+.hp-threshold-label { font-size: 0.95rem; color: var(--soil); }
+.hp-threshold-label strong { font-weight: 500; font-variant-numeric: tabular-nums; }
+.hp-threshold input[type="range"] { width: 100%; accent-color: var(--hp-wet); }
+
+.hp-delete-btn {
+  margin-left: auto;
+  background: none;
+  border: none;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.85rem;
+  color: #a0412d;
+  cursor: pointer;
+  padding: 0.4rem 0;
+}
+.hp-delete-btn:hover { text-decoration: underline; }
+
+/* A min/max pair on one row, even on phones */
+.hp-range { border: none; display: flex; flex-direction: column; gap: 0.35rem; }
+.hp-range + .hp-range { margin-top: 1.1rem; }
+.hp-range legend { font-size: 0.88rem; font-weight: 500; color: var(--soil); margin-bottom: 0.35rem; }
+.hp-range-inputs { display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem; color: var(--hp-muted); }
+.hp-range-inputs input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid rgba(74,103,65,0.25);
+  border-radius: 9px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.9rem;
+  color: var(--soil);
+  background: var(--cream);
+  font-variant-numeric: tabular-nums;
+}
+.hp-range-inputs input::placeholder { color: #b8aa98; }
+.hp-range-inputs input:focus { outline: none; border-color: var(--moss); }
+
+/* ── Houseplants sub-nav: Plants / Profiles (/ Hubs later) ── */
+.hp-subnav {
+  display: flex;
+  gap: 1.5rem;
+  margin: -0.5rem 0 1.5rem;
+  border-bottom: 1px solid rgba(74,103,65,0.15);
+}
+.hp-subnav-link {
+  padding: 0.5rem 0 0.6rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--hp-muted);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;   /* sit on the nav's own border line */
+}
+.hp-subnav-link:hover { color: var(--soil); }
+.hp-subnav-link.active { color: var(--moss); border-bottom-color: var(--moss); }
+.hp-subnav-link:focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
+
+.hp-intro {
+  font-size: 0.9rem;
+  color: var(--hp-muted);
+  max-width: 60ch;
+  margin-top: 0.5rem;
+}
+
+.hp-inline-link {
+  color: var(--moss);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Editing a profile that plants use: say which plants will change */
+.hp-form-notice {
+  background: var(--sky);
+  color: var(--moss);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+  margin-bottom: 1.25rem;
+}
+
+.hp-profile-error { margin-top: 0.6rem; }
+
+.hp-delete-note {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--hp-muted);
+}
+
+/* Profile cards: the settings as a small fact list */
+.hp-profile-facts {
+  margin-top: 0.55rem;
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.85rem;
+}
+.hp-profile-facts div { display: flex; gap: 0.5rem; }
+.hp-profile-facts dt { color: var(--hp-muted); min-width: 6.5em; }
+.hp-profile-facts dd { color: var(--soil); font-variant-numeric: tabular-nums; }
+
+/* ── ESPlants mark ── */
+/* Small sizes: pin the line to a fixed pixel width, or the drawing's own
+   stroke (4 units of 120) would shrink to half a pixel and disappear. */
+/* Sized to match the emoji on the other nav links */
+.hp-nav-mark {
+  width: 1.4em;
+  height: 1.3em;
+  vertical-align: -0.25em;
+}
+.hp-nav-mark * {
+  stroke-width: 1.6px;
+  vector-effect: non-scaling-stroke;
+}
+
+.hp-empty-mark {
+  display: block;
+  width: 96px;
+  height: auto;
+  color: var(--sage);
+  margin: 1.5rem 0 1rem;
+}
+
+/* ── Hub setup ── */
+.hp-hub {
+  background: #fff;
+  border: 1px solid rgba(74,103,65,0.15);
+  border-radius: 16px;
+  padding: 1.25rem 1.25rem 1rem;
+  margin-top: 1.5rem;
+}
+
+.hp-hub-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.hp-hub-header-side { display: flex; align-items: center; gap: 0.75rem; }
+.hp-hub-name {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.35rem;
+  color: var(--soil);
+  line-height: 1.2;
+}
+
+.hp-hub-rename {
+  display: grid;
+  gap: 0.75rem;
+}
+.hp-hub-rename-actions { display: flex; gap: 1rem; align-items: center; }
+.hp-hub-rename input {
+  padding: 0.55rem 0.8rem;
+  border: 1px solid rgba(74,103,65,0.25);
+  border-radius: 9px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.9rem;
+  background: var(--cream);
+  color: var(--soil);
+}
+
+/* Hub health and environment: label / value pairs */
+.hp-facts {
+  display: grid;
+  gap: 0.2rem;
+  margin: 1rem 0 0;
+  font-size: 0.85rem;
+}
+.hp-facts div { display: flex; gap: 0.75rem; }
+.hp-facts dt { color: var(--hp-muted); min-width: 8.5em; }
+.hp-facts dd { color: var(--soil); font-variant-numeric: tabular-nums; }
+
+.hp-hub-subtitle {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.05rem;
+  color: var(--soil);
+  margin: 1.25rem 0 0.5rem;
+}
+
+.hp-channels { list-style: none; }
+.hp-channel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* a select is as wide as its longest option; don't let it widen the page */
+  gap: 0.5rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid rgba(74,103,65,0.12);
+}
+.hp-channel-top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.hp-channel-name { font-size: 0.95rem; font-weight: 500; color: var(--soil); }
+.hp-channel-reading { font-size: 0.9rem; color: var(--soil); font-variant-numeric: tabular-nums; }
+
+.hp-channel-assign { display: flex; align-items: center; gap: 0.75rem; }
+.hp-channel-assign label { font-size: 0.8rem; color: var(--hp-muted); min-width: 3em; }
+.hp-channel-assign select {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid rgba(74,103,65,0.25);
+  border-radius: 9px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.9rem;
+  background: var(--cream);
+  color: var(--soil);
+}
+
+.hp-channel-cal { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.hp-channel-cal-text { display: grid; font-size: 0.8rem; color: var(--hp-muted); }
+.hp-channel-age { font-size: 0.75rem; }
+
+/* ── Calibration: live readout + steps ── */
+.hp-live {
+  background: var(--soil);
+  color: var(--cream);
+  border-radius: 16px;
+  padding: 1.1rem 1.25rem 1rem;
+  margin-bottom: 1.25rem;
+}
+.hp-live-top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.hp-live-value {
+  font-size: 2.2rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.hp-live-state { font-size: 0.85rem; color: var(--hp-dry); opacity: 0.8; }
+.hp-live-state.steady { color: var(--sprout); opacity: 1; }
+.hp-live .hp-spark-line { stroke: var(--sprout); }
+.hp-live-note, .hp-live-waiting { font-size: 0.8rem; color: var(--hp-dry); margin-top: 0.5rem; }
+.hp-live-waiting { font-size: 0.9rem; margin: 0.25rem 0; }
+
+.hp-calibrate-error {
+  background: #fde8cc;
+  color: #8b4a0e;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.hp-steps { list-style: none; counter-reset: step; display: grid; gap: 0.75rem; }
+.hp-step {
+  counter-increment: step;
+  position: relative;
+  background: #fff;
+  border: 1px solid rgba(74,103,65,0.15);
+  border-radius: 12px;
+  padding: 0.9rem 1rem 0.9rem 3rem;
+  font-size: 0.88rem;
+  color: var(--hp-muted);
+}
+/* The steps really are a sequence, so they're numbered */
+.hp-step::before {
+  content: counter(step);
+  position: absolute;
+  left: 1rem;
+  top: 0.85rem;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 50%;
+  border: 1.5px solid var(--sage);
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--moss);
+}
+.hp-step.done::before { content: '\2713'; background: var(--moss); border-color: var(--moss); color: #fff; }
+.hp-step-title { font-size: 0.95rem; font-weight: 500; color: var(--soil); margin-bottom: 0.2rem; }
+.hp-step-action { display: flex; align-items: center; gap: 1rem; margin-top: 0.6rem; }
+.hp-step-value { font-size: 0.85rem; color: var(--moss); font-variant-numeric: tabular-nums; }
+
+/* ── Plant detail ── */
+.hp-back { display: inline-block; margin-bottom: 0.75rem; }
+
+.hp-detail-header {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 1.1rem;
+  margin-bottom: 1.75rem;
+}
+.hp-detail-soil { display: grid; border-radius: 6px; overflow: hidden; }
+.hp-detail-name { margin-bottom: 0.1rem; }
+.hp-detail-reading { display: flex; align-items: baseline; gap: 0.75rem; margin-top: 0.6rem; }
+.hp-detail-pct {
+  font-family: 'Playfair Display', serif;
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--soil);
+  font-variant-numeric: tabular-nums;
+}
+.hp-detail-pct.stale { color: var(--hp-muted); }
+.hp-detail-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+  color: var(--hp-muted);
+}
+.hp-detail-actions { display: flex; align-items: center; gap: 1.25rem; margin-top: 1rem; }
+.hp-badge-soon { background: #f3e6c4; color: #7a5a12; }
+
+.hp-section {
+  background: #fff;
+  border: 1px solid rgba(74,103,65,0.15);
+  border-radius: 16px;
+  padding: 1.1rem 1.1rem 1rem;
+  margin-bottom: 1.25rem;
+}
+.hp-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.6rem;
+}
+.hp-section-title { font-family: 'Playfair Display', serif; font-size: 1.15rem; color: var(--soil); }
+
+/* Range picker: one connected row of buttons */
+.hp-segmented { display: inline-flex; border: 1px solid rgba(74,103,65,0.25); border-radius: 99px; overflow: hidden; }
+.hp-segmented button {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.78rem;
+  padding: 0.3rem 0.7rem;
+  border: none;
+  background: none;
+  color: var(--soil);
+  cursor: pointer;
+}
+.hp-segmented button + button { border-left: 1px solid rgba(74,103,65,0.2); }
+.hp-segmented button[aria-pressed="true"] { background: var(--moss); color: #fff; }
+
+/* Overlay toggles: the swatch color is the series color on the chart */
+.hp-overlays { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.6rem; }
+.hp-chip {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.8rem;
+  padding: 0.3rem 0.75rem 0.3rem 0.6rem;
+  border-radius: 99px;
+  border: 1px solid rgba(74,103,65,0.25);
+  background: #fff;
+  color: var(--hp-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.hp-chip::before { content: ''; width: 0.6rem; height: 0.6rem; border-radius: 50%; border: 1.5px solid currentColor; }
+.hp-chip[aria-pressed="true"] { color: var(--soil); border-color: var(--soil); }
+.hp-chip-light[aria-pressed="true"]::before { background: var(--hp-sun); border-color: var(--hp-sun); }
+.hp-chip-humidity[aria-pressed="true"]::before { background: var(--hp-air); border-color: var(--hp-air); }
+.hp-chip-temp[aria-pressed="true"]::before { background: var(--hp-warm); border-color: var(--hp-warm); }
+.hp-overlay-note { font-size: 0.75rem; color: var(--hp-muted); margin-left: auto; }
+.hp-segmented button:focus-visible, .hp-chip:focus-visible { outline: 2px solid var(--moss); outline-offset: 2px; }
+
+/* ── Chart (XYChart) ── */
+.hp-chart-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  min-height: 2.6em;   /* reserve room so the chart doesn't jump as values change */
+  align-content: flex-start;
+  font-size: 0.8rem;
+  color: var(--hp-muted);
+  font-variant-numeric: tabular-nums;
+}
+.hp-chart-time { color: var(--soil); font-weight: 500; }
+.hp-chart-value { display: inline-flex; align-items: center; gap: 0.3rem; }
+.hp-chart-value strong { color: var(--soil); font-weight: 500; }
+.hp-chart-event { color: var(--hp-air); font-weight: 500; }
+.hp-swatch { width: 0.7rem; height: 3px; border-radius: 2px; background: currentColor; }
+
+.hp-chart-box { width: 100%; touch-action: pan-y; } /* vertical page scroll still works over the chart */
+.hp-chart-box svg { display: block; overflow: visible; }
+.hp-chart-box svg:focus-visible { outline: 2px solid var(--moss); outline-offset: 4px; border-radius: 4px; }
+
+.hp-grid { stroke: rgba(59,42,26,0.08); stroke-width: 1; }
+.hp-grid-day { stroke: rgba(59,42,26,0.05); }
+.hp-axis-label { font-family: 'DM Sans', sans-serif; font-size: 10.5px; fill: var(--hp-muted); }
+
+.hp-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.hp-area { stroke: none; }
+.hp-hline { stroke-width: 1; stroke-dasharray: 4 4; }
+
+/* One color per meaning, everywhere: swatches, lines, areas, dots */
+.hp-tone-wet  { color: var(--hp-wet);  stroke: var(--hp-wet); }
+.hp-tone-air  { color: var(--hp-air);  stroke: var(--hp-air); }
+.hp-tone-warm { color: var(--hp-warm); stroke: var(--hp-warm); }
+.hp-tone-sun  { color: var(--hp-sun);  fill: var(--hp-sun); }
+.hp-area.hp-tone-sun { fill: var(--hp-sun); opacity: 0.18; }
+.hp-line.hp-tone-air { stroke-dasharray: 5 3; }
+/* Overlays are thinner and softer, so moisture stays the main line */
+.hp-line.hp-tone-air, .hp-line.hp-tone-warm { stroke-width: 1.25; opacity: 0.85; }
+.hp-tone-limit { stroke: var(--accent); }
+circle.hp-tone-wet, circle.hp-tone-air, circle.hp-tone-warm { fill: #fff; stroke-width: 2; }
+
+.hp-marker line { stroke: var(--hp-air); stroke-width: 1; opacity: 0.35; }
+.hp-marker circle { fill: var(--hp-air); stroke: #fff; stroke-width: 1.5; }
+.hp-marker:not(.hp-marker-watered) circle { fill: var(--sage); }
+
+.hp-crosshair line { stroke: var(--soil); stroke-width: 1; opacity: 0.5; }
+
+/* ── Cycles ── */
+.hp-cycle-summary {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.05rem;
+  line-height: 1.4;
+  color: var(--moss);
+  max-width: 46ch;
+  margin-bottom: 0.6rem;
+}
+
+/* Current cycle in bold soil, the comparison cycle in sage, the rest faint */
+.hp-tone-ghost   { stroke: var(--hp-wet); }
+.hp-tone-compare { color: var(--sage); stroke: var(--sage); }
+.hp-line.hp-tone-ghost { stroke-width: 1.25; opacity: 0.16; }
+.hp-line.hp-tone-compare { stroke-width: 1.75; }
+.hp-line.hp-tone-forecast { stroke: var(--hp-wet); stroke-width: 1.5; stroke-dasharray: 2 4; opacity: 0.7; }
+circle.hp-tone-compare { fill: #fff; stroke-width: 2; }
+
+.hp-cycle-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.5rem 1rem;
+  margin-top: 0.9rem;
+  font-size: 0.85rem;
+}
+.hp-cycle-stats dt { color: var(--hp-muted); font-size: 0.78rem; }
+.hp-cycle-stats dd { color: var(--soil); font-weight: 500; font-variant-numeric: tabular-nums; }
+
+.hp-cycle-table-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1rem;
+  color: var(--soil);
+  margin-top: 1.25rem;
+}
+
+/* Wide table: scrolls sideways on phones, the date column stays put */
+.hp-table-scroll { overflow-x: auto; margin: 0.5rem -1.1rem 0; padding: 0 1.1rem; }
+.hp-table {
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  width: 100%;
+}
+.hp-table th, .hp-table td { padding: 0.45rem 0.7rem 0.45rem 0; text-align: right; }
+.hp-table thead th { font-weight: 500; color: var(--hp-muted); font-size: 0.75rem; border-bottom: 1px solid rgba(74,103,65,0.15); }
+.hp-table tbody td { color: var(--soil); border-bottom: 1px solid rgba(74,103,65,0.08); }
+.hp-table th:first-child { text-align: left; position: sticky; left: 0; background: #fff; }
+.hp-table tbody th { border-bottom: 1px solid rgba(74,103,65,0.08); }
+.hp-table tbody th button {
+  font: inherit;
+  font-weight: 500;
+  color: var(--moss);
+  background: none;
+  border: none;
+  padding: 0.1rem 0.4rem;
+  margin-left: -0.4rem;
+  border-radius: 6px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.hp-table tbody th button[aria-pressed="true"] { background: var(--sage); color: #fff; text-decoration: none; }
+.hp-table tbody th button:focus-visible { outline: 2px solid var(--moss); outline-offset: 1px; }
+.hp-table-note { margin-top: 0.5rem; }
+
+.hp-logged { font-size: 0.88rem; color: var(--moss); display: inline-flex; align-items: baseline; gap: 0.4rem; }
+
+/* Target bands (e.g. a profile's VPD range) */
+.hp-band { stroke: none; }
+.hp-band.hp-tone-target { fill: var(--sprout); opacity: 0.25; }
+.hp-tone-target { color: var(--sprout); }
+
+/* ── Environment ── */
+.hp-subsection-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 1rem;
+  color: var(--soil);
+  margin: 1rem 0 0.35rem;
+}
+.hp-section-head + .hp-subsection-title { margin-top: 0.25rem; }
+.hp-cal-readout {
+  font-size: 0.88rem;
+  color: var(--soil);
+  min-height: 2.8em;   /* room for two lines, so tapping days doesn't shift the calendar */
+  max-width: 62ch;
+  margin-bottom: 0.4rem;
+}
+.hp-cal-box { width: 100%; touch-action: pan-y; }
+.hp-cal-box svg { display: block; }
+
+/* Day colors: light against the target, sun-colored when it's in range */
+.hp-cal-cell { fill: var(--hp-dry); }
+.hp-cal-cell.below  { fill: #ece2cf; }
+/* Below target, shaded by brightness: pale sand (dark day) to deeper sand */
+.hp-cal-cell.below.level-1 { fill: #efe7d8; }
+.hp-cal-cell.below.level-2 { fill: #e4d6bd; }
+.hp-cal-cell.below.level-3 { fill: #d7c3a0; }
+.hp-cal-cell.below.level-4 { fill: #c9ae82; }
+.hp-cal-cell.within { fill: var(--hp-sun); }
+.hp-cal-cell.above  { fill: var(--hp-warm); }
+.hp-cal-cell.level-1 { fill: #f1e6cc; }
+.hp-cal-cell.level-2 { fill: #e9cf8f; }
+.hp-cal-cell.level-3 { fill: #ddb35a; }
+.hp-cal-cell.level-4 { fill: var(--hp-sun); }
+.hp-cal-cell.partial { fill: #f6f1e7; stroke: #e3d8c4; stroke-dasharray: 2 2; }
+.hp-cal-cell.selected { stroke: var(--soil); stroke-width: 1.5; stroke-dasharray: none; }
+
+.hp-cal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--hp-muted);
+}
+.hp-cal-legend span { display: inline-flex; align-items: center; gap: 0.3rem; }
+/* Legend swatches reuse the cell classes; as HTML they need background, not fill */
+.hp-cal-legend i { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 2px; }
+.hp-cal-legend i.below  { background: linear-gradient(90deg, #efe7d8, #c9ae82); }
+.hp-cal-legend i.within { background: var(--hp-sun); }
+.hp-cal-legend i.above  { background: var(--hp-warm); }
+.hp-cal-legend i.level-1 { background: #f1e6cc; }
+.hp-cal-legend i.level-2 { background: #e9cf8f; }
+.hp-cal-legend i.level-3 { background: #ddb35a; }
+.hp-cal-legend i.level-4 { background: var(--hp-sun); }
+.hp-cal-legend i.partial { background: #f6f1e7; border: 1px dashed #d8ccb5; }
+.hp-env-facts { margin-bottom: 0.25rem; }
+
+/* ── Care log ── */
+.hp-log-filter { margin-bottom: 0.5rem; }
+.hp-log { list-style: none; }
+.hp-log-entry {
+  display: grid;
+  grid-template-columns: 0.7rem minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.6rem 0;
+  border-top: 1px solid rgba(74,103,65,0.1);
+}
+.hp-log-dot { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--sage); align-self: center; }
+.hp-log-watered .hp-log-dot { background: var(--hp-air); }
+.hp-log-text { display: grid; gap: 0.1rem; }
+.hp-log-what { font-size: 0.9rem; font-weight: 500; color: var(--soil); }
+.hp-log-source { font-weight: 400; color: var(--hp-muted); font-size: 0.8rem; }
+.hp-log-when { font-size: 0.78rem; color: var(--hp-muted); font-variant-numeric: tabular-nums; }
+.hp-log-note { font-size: 0.85rem; color: var(--soil); }
+.hp-log-delete { font-size: 0.8rem; color: var(--hp-muted); }
+.hp-log-delete:hover { color: #a0412d; }
+.hp-log-empty { padding: 0.5rem 0; }
+
+.hp-log-add {
+  display: grid;
+  gap: 0.75rem;
+  background: var(--cream);
+  border-radius: 12px;
+  padding: 0.9rem;
+  margin-bottom: 0.9rem;
+}
+.hp-log-add-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+@media (max-width: 480px) { .hp-log-add-row { grid-template-columns: 1fr; } }
+.hp-log-add input, .hp-log-add select {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid rgba(74,103,65,0.25);
+  border-radius: 9px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.9rem;
+  color: var(--soil);
+  background: #fff;
+  width: 100%;
+}
+.hp-log-add-actions { display: flex; gap: 1rem; align-items: center; }
+
+/* ── Care check ── */
+.hp-check-summary {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.05rem;
+  color: var(--moss);
+  margin-bottom: 0.4rem;
+}
+.hp-checks { list-style: none; }
+.hp-check {
+  display: grid;
+  grid-template-columns: 1.4rem 6.5rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: baseline;
+  padding: 0.6rem 0;
+  border-top: 1px solid rgba(74,103,65,0.1);
+  font-size: 0.88rem;
+}
+.hp-check-mark {
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  align-self: start;
+}
+.hp-check-ok .hp-check-mark        { background: var(--sky); color: var(--moss); }
+.hp-check-attention .hp-check-mark { background: #fde8cc; color: #8b4a0e; }
+.hp-check-unknown .hp-check-mark   { background: #ece9e4; color: #7a6e65; }
+.hp-check-label { font-weight: 500; color: var(--soil); }
+.hp-check-text { color: var(--soil); }
+.hp-check-ok .hp-check-text, .hp-check-unknown .hp-check-text { color: var(--hp-muted); }
+.hp-check-action { margin-left: 0.5rem; padding: 0; font-size: 0.85rem; }
+@media (max-width: 480px) {
+  /* Label above the sentence on phones */
+  .hp-check { grid-template-columns: 1.4rem minmax(0, 1fr); row-gap: 0.15rem; }
+  .hp-check-text { grid-column: 2; }
+}
+.hp-visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* Plant card: the one thing to fix */
+.hp-card-issue {
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #8b4a0e;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.hp-card-issue::before {
+  content: '!';
+  width: 1rem; height: 1rem; border-radius: 50%;
+  background: #fde8cc; color: #8b4a0e;
+  display: grid; place-items: center;
+  font-size: 0.65rem; font-weight: 700;
+}
+
+/* ── Profile ranges on the History chart (ESP-015) ── */
+.hp-hline.hp-tone-air-edge  { stroke: var(--hp-air); stroke-dasharray: 3 3; opacity: 0.6; }
+.hp-hline.hp-tone-warm-edge { stroke: var(--hp-warm); stroke-dasharray: 3 3; opacity: 0.5; }
+/* Soft highlight under any stretch of a line outside its profile range */
+.hp-out-line { fill: none; stroke: var(--accent); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: 0.28; }
+.hp-hline.hp-tone-soak { stroke: var(--hp-wet); stroke-dasharray: 2 4; opacity: 0.5; }
+.hp-hline-label {
+  font-family: 'DM Sans', sans-serif;
+  font-size: 10px;
+  /* a cream halo keeps the label readable where lines cross it */
+  stroke: #fff;
+  stroke-width: 3px;
+  paint-order: stroke;
+  stroke-dasharray: none;
+}
+.hp-hline-label.hp-tone-limit { fill: var(--accent); }
+.hp-hline-label.hp-tone-soak  { fill: var(--hp-wet); opacity: 0.75; }
+/* Readout: a value outside its profile range */
+.hp-chart-out { color: #8b4a0e; font-weight: 500; }
+
+/* ── Profile section on the plant page ── */
+.hp-profile-current { display: grid; gap: 0.1rem; margin-bottom: 0.1rem; }
+.hp-profile-current-name { font-family: 'Playfair Display', serif; font-size: 1.15rem; font-weight: 700; color: var(--soil); }
+.hp-profile-current-desc { font-size: 0.82rem; color: var(--hp-muted); }
+.hp-profile-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; margin: 0.9rem 0 0.4rem; }
+#profile { scroll-margin-top: 5rem; } /* clear the sticky nav when jumped to */

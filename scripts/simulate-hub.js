@@ -67,14 +67,15 @@ function random() {
 const rand = (lo, hi) => lo + random() * (hi - lo)
 
 const DEMO_PLANTS = [
-  ['Monstera', 'Monstera deliciosa', 'Living room window'],
-  ['Pothos', 'Epipremnum aureum', 'Bookshelf'],
-  ['Snake Plant', 'Dracaena trifasciata', 'Bedroom'],
-  ['Fiddle Leaf Fig', 'Ficus lyrata', 'Living room corner'],
-  ['Peace Lily', 'Spathiphyllum', 'Bathroom'],
-  ['ZZ Plant', 'Zamioculcas zamiifolia', 'Office'],
-  ['Calathea', 'Goeppertia orbifolia', 'Kitchen'],
-  ['Spider Plant', 'Chlorophytum comosum', 'Hallway'],
+  // name, species, location, care profile (one of the starter profiles)
+  ['Monstera', 'Monstera deliciosa', 'Living room window', 'Tropical foliage'],
+  ['Pothos', 'Epipremnum aureum', 'Bookshelf', 'Tropical foliage'],
+  ['Snake Plant', 'Dracaena trifasciata', 'Bedroom', 'Drought tolerant'],
+  ['Fiddle Leaf Fig', 'Ficus lyrata', 'Living room corner', 'Bright-light tree'],
+  ['Peace Lily', 'Spathiphyllum', 'Bathroom', 'Humidity lover'],
+  ['ZZ Plant', 'Zamioculcas zamiifolia', 'Office', 'Drought tolerant'],
+  ['Calathea', 'Goeppertia orbifolia', 'Kitchen', 'Humidity lover'],
+  ['Spider Plant', 'Chlorophytum comosum', 'Hallway', 'Tropical foliage'],
 ]
 
 const probes = Array.from({ length: Number(opt.channels) }, (_, ch) => {
@@ -130,6 +131,8 @@ function envReading(ts) {
   }
 }
 
+const probeMv = p => Math.round(p.wetMv + (p.dryMv - p.wetMv) * (1 - p.pct / 100) + rand(-15, 15))
+
 let offlineUntil = 0
 // Advances the model one interval. Returns the reading and whether the hub is offline.
 function tick(ts) {
@@ -137,18 +140,16 @@ function tick(ts) {
   if (ts >= offlineUntil && random() < 0.003) offlineUntil = ts + rand(1, 6) * HOUR // ~1 outage every 3-4 days
   const moisture = probes
     .filter(() => random() >= 0.01) // ~1% of probe readings go missing
-    .map(p => ({
-      ch: p.ch,
-      mv: Math.round(p.wetMv + (p.dryMv - p.wetMv) * (1 - p.pct / 100) + rand(-15, 15)),
-    }))
+    .map(p => ({ ch: p.ch, mv: probeMv(p) }))
   return { reading: { ts, ...envReading(ts), moisture }, offline: ts < offlineUntil }
 }
 
-async function post(readings) {
+// extra: optional body fields, e.g. { system: {...} } or { live: true }
+async function post(readings, extra = {}) {
   const res = await fetch(`${opt.url}/api/telemetry`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Hub-Key': KEY },
-    body: JSON.stringify({ hubId: opt.hub, firmware: 'sim-0.1.0', readings }),
+    body: JSON.stringify({ hubId: opt.hub, firmware: 'sim-0.1.0', readings, ...extra }),
   })
   if (!res.ok) throw new Error(`POST /api/telemetry ${res.status}: ${await res.text()}`)
   return res.json()
@@ -167,23 +168,41 @@ async function api(method, path, body) {
 // Creates the demo plants (once) and assigns + calibrates their probes with the
 // simulator's true dry/wet values. The last two channels are left unassigned
 // so the Hub Setup page has something to set up.
+const demoCount = Math.min(DEMO_PLANTS.length, probes.length - 2)
+let profiles = []
+
+// With --setup, simulated plants are watered around their care profile's
+// watering point, so a drought-tolerant plant really does get very dry first.
+// Runs before any readings are generated.
+async function applyProfileThresholds() {
+  profiles = await api('GET', '/api/profiles')
+  for (const p of probes.slice(0, demoCount)) {
+    const profile = profiles.find(c => c.name === DEMO_PLANTS[p.ch][3])
+    if (!profile) continue // renamed or deleted: keep the random threshold
+    p.threshold = profile.dryThresholdPct
+    p.target = p.threshold + rand(-8, 12)
+  }
+}
+
 async function setup() {
   const existing = await api('GET', '/api/plants')
-  const count = Math.min(DEMO_PLANTS.length, probes.length - 2)
-  for (const p of probes.slice(0, count)) {
-    const [name, species, location] = DEMO_PLANTS[p.ch]
+  for (const p of probes.slice(0, demoCount)) {
+    const [name, species, location, profileName] = DEMO_PLANTS[p.ch]
+    const profileId = (profiles.find(c => c.name === profileName) ?? profiles[0]).id
     const plant =
       existing.find(e => e.name === name) ??
-      (await api('POST', '/api/plants', { name, species, location, dryThresholdPct: Math.round(p.threshold) }))
+      (await api('POST', '/api/plants', { name, species, location, profileId }))
     const sensorId = `${opt.hub}-ch${String(p.ch).padStart(2, '0')}`
     await api('PUT', `/api/sensors/${sensorId}`, { plantId: plant.id, dryMv: p.dryMv, wetMv: p.wetMv })
   }
-  console.log(`Setup: ${count} plants assigned and calibrated; ${probes.length - count} channels left unassigned`)
+  console.log(`Setup: ${demoCount} plants assigned and calibrated; ${probes.length - demoCount} channels left unassigned`)
 }
 
 const replay = duration(opt.replay)
 const align = ts => Math.floor(ts / INTERVAL) * INTERVAL
 let simTs
+
+if (opt.setup) await applyProfileThresholds()
 
 if (opt.backfill) {
   // With --live, stop short of now so the live replay has a stretch to cover
@@ -205,6 +224,48 @@ if (opt.backfill) {
   if (opt.setup) await setup()
 }
 
+// Live probe mode, as the firmware will do it: sample every 2 s and send with
+// live: true until the server's liveUntil passes (or it sends 0 to stop).
+async function liveBurst(until) {
+  console.log('Live probe mode on')
+  while (until > nowTs()) {
+    const moisture = probes.map(p => ({ ch: p.ch, mv: probeMv(p) }))
+    try {
+      ;({ liveUntil: until } = await post([{ ts: nowTs(), moisture }], { live: true }))
+    } catch (e) {
+      console.log(`live sample failed: ${e.message}`)
+    }
+    await sleep(2000)
+  }
+  console.log('Live probe mode off')
+}
+
+// Between readings the firmware checks in every minute (an empty upload) so it
+// hears about live mode quickly. Skipped while the simulated hub is offline.
+async function waitWithCheckins(ms) {
+  const end = Date.now() + ms
+  for (;;) {
+    await sleep(Math.min(60_000, end - Date.now()))
+    if (Date.now() >= end) return
+    if (simTs < offlineUntil) continue
+    try {
+      const { liveUntil } = await post([])
+      if (liveUntil) await liveBurst(liveUntil)
+    } catch {
+      /* server unreachable: try again next minute */
+    }
+  }
+}
+
+const startedAt = nowTs()
+const systemInfo = bufferedCount => ({
+  rssi: Math.round(rand(-75, -55)),
+  uptimeS: nowTs() - startedAt,
+  freeHeap: Math.round(rand(180000, 200000)),
+  buffered: bufferedCount,
+  resetReason: 'POWERON',
+})
+
 if (opt.live) {
   if (simTs == null) simTs = align(nowTs() - replay)
   const scale = Number(opt.scale)
@@ -214,7 +275,7 @@ if (opt.live) {
   for (;;) {
     simTs += INTERVAL
     // Simulated time never runs ahead of the real clock (the server rejects future timestamps)
-    await sleep(Math.max((INTERVAL * 1000) / scale, (simTs - nowTs()) * 1000))
+    await waitWithCheckins(Math.max((INTERVAL * 1000) / scale, (simTs - nowTs()) * 1000))
     const { reading, offline } = tick(simTs)
     buffer = [...buffer, reading].slice(-96) // ~24 h, oldest dropped first
     const stamp = new Date(simTs * 1000).toLocaleString()
@@ -223,7 +284,7 @@ if (opt.live) {
       continue
     }
     try {
-      const { inserted } = await post(buffer)
+      const { inserted, liveUntil } = await post(buffer, { system: systemInfo(buffer.length) })
       const pcts = probes.slice(0, 4).map(p => `${p.pct.toFixed(0)}%`).join(' ')
       console.log(`${stamp}  sent ${buffer.length} (${inserted} rows)  lux ${reading.lux}  ch0-3 ${pcts}`)
       buffer = []
@@ -231,6 +292,7 @@ if (opt.live) {
         await setup()
         needsSetup = false
       }
+      if (liveUntil) await liveBurst(liveUntil)
     } catch (e) {
       console.log(`${stamp}  upload failed, keeping ${buffer.length} buffered: ${e.message}`)
     }
