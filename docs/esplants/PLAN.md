@@ -137,6 +137,7 @@ Read/manage routes:
 - `GET /api/plants/:id/events`: the whole care log, newest first.
 - `GET /api/plants/:id/cycles?count=8`: watering cycles with stats (length, peak, drain-off, rate, half-life, lowest, hours below the line, avg DLI and VPD) and points re-based to time since watering (ESP-013).
 - `GET /api/hubs/:id/status?days=7`: hub health history.
+- `GET /api/sensors/:id/probe?hours=24`: one probe's raw readings, latest reading, calibration (with `calibratedAt`) and reading noise (ESP-017).
 - `POST /api/hubs/:id/live` with `{ minutes }` (0 stops) and `GET /api/hubs/:id/live`: live probe mode.
 
 ### Analytics (computed server-side when requested; keep it simple)

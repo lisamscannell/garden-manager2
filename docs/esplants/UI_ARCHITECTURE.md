@@ -39,7 +39,7 @@ src/houseplants/                 everything new; Lisa's src/pages is untouched
     ProfileForm.jsx              create/edit a care profile (page-as-form)
     HubSetup.jsx                 /plants/hubs
     CalibrateProbe.jsx           guided dry/wet calibration on live readings (ESP-012)
-    LiveProbe.jsx                /plants/hubs/:hubId/live
+    LiveProbe.jsx                /plants/hubs/:hubId/live?ch=N (ESP-017)
   sections/                      the blocks PlantDetail is made of (see section 4)
     CycleSection.jsx  HistorySection.jsx  EnvironmentSection.jsx
     CareLogSection.jsx  ProbeSection.jsx
@@ -87,7 +87,7 @@ components so they can be reordered, collapsed or turned into tabs later
 without touching each other.
 
 0. **Order as built:** header, Care check, Profile, Cycles, History, Environment,
-   Care log (Probe still to come). The Profile section shows the plant's care plan
+   Care log, Probe (collapsed). The Profile section shows the plant's care plan
    and lets you switch profiles or edit the profile itself.
 1. **Header:** name, status chip, current %, days until dry, "I watered it",
    Edit, a care-log "+" menu.

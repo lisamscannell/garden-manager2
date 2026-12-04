@@ -1,62 +1,25 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useState } from 'react'
 import Sparkline from '../charts/Sparkline'
-import { calibrateSensor, getLive, startLive } from '../lib/api'
+import { calibrateSensor } from '../lib/api'
 import { hubLabel, mv } from '../lib/format'
-import usePolling from '../lib/usePolling'
+import { channelView } from '../lib/live'
+import useLiveProbe from '../lib/useLiveProbe'
 
 // Guided two-point calibration for one probe. Opening it puts the hub in live
 // mode (a reading every ~2 s) so the Record buttons save what the probe reads
 // right now, not a reading from before it went into the water. Leaving stops
-// live mode again. Rendered in place of HubSetup (page-as-form pattern).
-
-const LIVE_MINUTES = 10
-const STEADY_MV = 40 // last 5 samples within this range = settled
-
-// For the trace only: zoom to the recent readings (at least 200 mV tall, so
-// noise shows as a small wiggle, not a storm) with wetter (lower mV) drawn higher
-function traceScale(values) {
-  const lo = Math.min(...values)
-  const hi = Math.max(...values)
-  const span = Math.max(hi - lo, 200)
-  const mid = (lo + hi) / 2
-  return v => 50 + ((mid - v) / span) * 100
-}
+// live mode again (useLiveProbe). Rendered in place of HubSetup (page-as-form).
 
 function CalibrateProbe({ hub, sensor, plantName, onDone }) {
-  const [samples, setSamples] = useState([])
-  const [now, setNow] = useState(0)
+  const { samples, now, error: liveError } = useLiveProbe(hub.id)
   const [cal, setCal] = useState({ dryMv: sensor.dryMv, wetMv: sensor.wetMv })
-  const [error, setError] = useState(null)
+  const [recordError, setRecordError] = useState(null)
   const [busy, setBusy] = useState(null) // 'dry' | 'wet' while saving
+  const error = recordError ?? liveError
+  const setError = setRecordError
 
-  // Start live mode on open, stop it on leave so the hub goes back to normal
-  useEffect(() => {
-    startLive(hub.id, LIVE_MINUTES).catch(e => setError(e.message))
-    return () => {
-      startLive(hub.id, 0).catch(() => {})
-    }
-  }, [hub.id])
-
-  const load = useCallback(() => {
-    getLive(hub.id)
-      .then(data => {
-        setNow(Math.floor(Date.now() / 1000))
-        setSamples(
-          data.samples
-            .map(s => ({ ts: s.ts, mv: s.moisture.find(m => m.ch === sensor.channel)?.mv }))
-            .filter(s => s.mv != null),
-        )
-      })
-      .catch(e => setError(e.message))
-  }, [hub.id, sensor.channel])
-  usePolling(load, 2000)
-
-  const latest = samples.at(-1)
-  const streaming = latest && now - latest.ts <= 15
-  const lastFive = samples.slice(-5).map(s => s.mv)
-  const steady = streaming && lastFive.length === 5 && Math.max(...lastFive) - Math.min(...lastFive) <= STEADY_MV
-  const recent = samples.slice(-30)
-  const traceY = recent.length ? traceScale(recent.map(s => s.mv)) : null
+  const view = channelView(samples, sensor.channel, now)
+  const { latest, streaming, steady } = view
 
   async function record(point) {
     setBusy(point)
@@ -95,7 +58,7 @@ function CalibrateProbe({ hub, sensor, plantName, onDone }) {
             {plantName ? `${plantName}'s probe on ${hubLabel(hub.name, hub.id)}` : hubLabel(hub.name, hub.id)}
           </p>
         </div>
-        <button className="ghost-btn" onClick={onDone}>← Back to hubs</button>
+        <button className="ghost-btn" onClick={onDone}>← Back</button>
       </div>
 
       <section className="hp-live" aria-live="polite">
@@ -107,13 +70,7 @@ function CalibrateProbe({ hub, sensor, plantName, onDone }) {
                 {steady ? 'Steady' : 'Settling...'}
               </span>
             </div>
-            {recent.length > 1 && (
-              <Sparkline
-                points={recent.map(s => ({ ts: s.ts, pct: traceY(s.mv) }))}
-                from={recent[0].ts}
-                to={now}
-              />
-            )}
+            {view.trace.length > 1 && <Sparkline points={view.trace} from={view.traceFrom} to={now} />}
             <p className="hp-live-note">
               Live from the probe, every 2 seconds. Lower means wetter.
               {pctNow != null && ` Reads ${pctNow}% with the current calibration.`}
@@ -121,7 +78,7 @@ function CalibrateProbe({ hub, sensor, plantName, onDone }) {
           </>
         ) : (
           <p className="hp-live-waiting">
-            {samples.length
+            {view.count
               ? 'The live readings stopped. Check the ESPlants hub is still on WiFi.'
               : 'Asking the ESPlants hub to stream live readings. This can take up to a minute.'}
           </p>

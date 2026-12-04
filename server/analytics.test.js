@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
-  DAY, HOUR, buildCycles, careCheck, dailyEnvironment, vpdBandFromRh, dailyLightIntegral, dryingRate, findWaterings, median3, moisturePct, summarize, vpdKpa,
+  DAY, HOUR, buildCycles, careCheck, dailyEnvironment, readingNoise, vpdBandFromRh, dailyLightIntegral, dryingRate, findWaterings, median3, moisturePct, summarize, vpdKpa,
 } from './analytics.js'
 
 const STEP = 15 * 60
@@ -161,4 +161,14 @@ test('vpdBandFromRh turns a humidity range into a VPD range', () => {
   assert.ok(band.low < band.high) // wetter air (70%) = lower VPD
   assert.equal(band.low, vpdKpa(21, 70))
   assert.equal(vpdBandFromRh(50, 70, null), null)
+})
+
+test('readingNoise measures jitter, not the drying trend or waterings', () => {
+  const steady = Array.from({ length: 50 }, (_, i) => 2000 + i * 2) // slow drift
+  const jittery = steady.map((v, i) => v + (i % 2 ? 15 : -15)) // ±15 mV
+  const watered = [...jittery.slice(0, 25), ...jittery.slice(25).map(v => v - 800)]
+  assert.ok(readingNoise(steady) < 2)
+  assert.ok(Math.abs(readingNoise(jittery) - 21) < 1) // alternating ±15: steps of 30, /√2
+  assert.ok(Math.abs(readingNoise(watered) - readingNoise(jittery)) < 1) // the 800 mV jump is ignored
+  assert.equal(readingNoise([1, 2, 3]), null)
 })

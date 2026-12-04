@@ -245,3 +245,18 @@ Same format as `.context/DECISIONS.md`. Fold these in when handing the feature o
 - The simulator's `--setup` names the demo hub "Living room". `db.js` drops the old `plants.location` and `hubs.location` columns (dev data only).
 
 **Consequences**: (+) One name per room, set once. (-) A plant without a probe has no location; it gets one when its probe is assigned.
+
+---
+
+## ESP-017: Probe section and Live Probe page
+
+**Date**: 2026-12-04
+**Status**: Accepted
+
+**Decision**:
+- **Probe section** (last on the plant page, collapsed by default): channel and hub, latest raw mV and %, dry/wet points, when it was calibrated (`sensors.calibratedAt`, set whenever the dry or wet point changes), reading noise, and a 24 h raw-mV chart with the calibration points as reference lines. "Watch it live" opens the Live Probe page with this channel highlighted; "Recalibrate" opens its calibration on the Hubs page (route state `{ calibrateId, returnTo }`) and returns to the plant.
+- **Reading noise** (`readingNoise` in `analytics.js`) is the spread of reading-to-reading changes divided by √2, ignoring jumps over 200 mV (waterings). Between 15-minute readings the soil barely dries, so a change is mostly noise. The first version (distance from a 3-reading median) read 2 mV for a probe with ±15 mV of noise, because the median is often the reading itself.
+- **Live Probe page** (`/plants/hubs/:hubId/live?ch=N`): every channel on the hub as a dark gauge tile (plant, live mV, %, a one-minute trace, Steady/Settling), with "Streaming until 2:17 AM, Keep going". Opened from the Hubs page ("Watch live") or a plant's Probe section.
+- **`useLiveProbe` + `lib/live.js`**: the live-mode lifecycle (start on open, poll every 2 s, stop on leave) and the per-channel view (`channelView`) are shared by the Calibrate and Live Probe pages. Extending a running session keeps its samples, so traces don't reset.
+
+**Consequences**: (-) Probes calibrated before this change show "calibrated before this was tracked".

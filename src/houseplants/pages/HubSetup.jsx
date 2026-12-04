@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { getHubs, getPlants, updateHub, updateSensor } from '../lib/api'
 import { duration, mv, pct, tempF, timeAgo, wifi } from '../lib/format'
 import usePolling from '../lib/usePolling'
@@ -52,6 +53,7 @@ function HubHeader({ hub, now, onRenamed }) {
       </div>
       <div className="hp-hub-header-side">
         <span className={online ? 'badge badge-green' : 'badge badge-gray'}>{online ? 'Online' : 'Offline'}</span>
+        <Link to={`/plants/hubs/${hub.id}/live`} className="ghost-btn">Watch live</Link>
         <button className="ghost-btn" onClick={() => setEditing(true)}>{named ? 'Rename' : 'Name it'}</button>
       </div>
     </div>
@@ -119,17 +121,27 @@ function HubSetup() {
   const [now, setNow] = useState(0)
   const [error, setError] = useState(null)
   const [calibrating, setCalibrating] = useState(null) // { hub, sensor } while calibrating
+  // A plant's Probe section can link here with { calibrateId, returnTo }: open
+  // that probe's calibration straight away, and go back to the plant when done
+  const { state } = useLocation()
+  const navigate = useNavigate()
+  const openedFromPlant = useRef(false)
 
   const load = useCallback(() => {
     Promise.all([getHubs(), getPlants()])
       .then(([h, p]) => {
         setHubs(h)
+        if (state?.calibrateId && !openedFromPlant.current) {
+          openedFromPlant.current = true
+          const hub = h.find(x => x.sensors.some(s => s.id === state.calibrateId))
+          if (hub) setCalibrating({ hub, sensor: hub.sensors.find(s => s.id === state.calibrateId) })
+        }
         setPlants([...p].sort((a, b) => a.name.localeCompare(b.name)))
         setNow(Math.floor(Date.now() / 1000))
         setError(null)
       })
       .catch(e => setError(e.message))
-  }, [])
+  }, [state])
   usePolling(load, 30_000)
 
   async function assign(sensor, plantId) {
@@ -148,6 +160,7 @@ function HubSetup() {
         sensor={calibrating.sensor}
         plantName={calibrating.sensor.plantName}
         onDone={() => {
+          if (state?.returnTo) return navigate(state.returnTo)
           setCalibrating(null)
           load()
         }}

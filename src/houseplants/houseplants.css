@@ -918,3 +918,52 @@ circle.hp-tone-compare { fill: #fff; stroke-width: 2; }
 .hp-profile-current-desc { font-size: 0.82rem; color: var(--hp-muted); }
 .hp-profile-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.25rem; margin: 0.9rem 0 0.4rem; }
 #profile { scroll-margin-top: 5rem; } /* clear the sticky nav when jumped to */
+
+/* ── Live Probe page: the instrument view, dark tiles like gauges ── */
+.hp-live-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  margin: 1rem 0 0.75rem;
+  font-size: 0.9rem;
+  color: var(--soil);
+}
+.hp-live-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.6rem;
+}
+.hp-live-tile {
+  background: var(--soil);
+  color: var(--cream);
+  border-radius: 12px;
+  padding: 0.7rem 0.8rem 0.6rem;
+  border: 2px solid transparent;
+}
+.hp-live-tile.highlighted { border-color: var(--sprout); }
+.hp-live-tile-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.hp-live-tile-ch { font-size: 0.75rem; color: var(--hp-dry); }
+.hp-live-tile .hp-live-state { font-size: 0.72rem; }
+.hp-live-tile-plant {
+  font-family: 'Playfair Display', serif;
+  font-size: 1rem;
+  font-weight: 700;
+  margin-top: 0.15rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.hp-live-tile-value {
+  font-size: 1.45rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  margin-top: 0.2rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+.hp-live-tile-pct { font-size: 0.85rem; color: var(--sprout); }
+.hp-live-tile .hp-spark-line { stroke: var(--sprout); }
+.hp-live-tile-empty { height: 28px; margin-top: 0.55rem; }

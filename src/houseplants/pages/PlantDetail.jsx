@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import SoilColumn from '../components/SoilColumn'
-import { addCareEvent, deleteCareEvent, getCareLog, getCycles, getEnvironment, getPlantReadings, getProfiles } from '../lib/api'
+import { addCareEvent, deleteCareEvent, getCareLog, getCycles, getEnvironment, getPlantReadings, getProbe, getProfiles } from '../lib/api'
 import { dryIn, pct, timeAgo } from '../lib/format'
 import usePolling from '../lib/usePolling'
 import CareCheckSection from '../sections/CareCheckSection'
@@ -9,6 +9,7 @@ import CareLogSection from '../sections/CareLogSection'
 import CycleSection from '../sections/CycleSection'
 import EnvironmentSection from '../sections/EnvironmentSection'
 import HistorySection from '../sections/HistorySection'
+import ProbeSection from '../sections/ProbeSection'
 import ProfileSection from '../sections/ProfileSection'
 import PlantForm from './PlantForm'
 
@@ -30,6 +31,7 @@ function PlantDetail() {
   const [environment, setEnvironment] = useState(null)
   const [careLog, setCareLog] = useState(null)
   const [profiles, setProfiles] = useState(null)
+  const [probe, setProbe] = useState(null)
   const [now, setNow] = useState(0)
   const [days, setDays] = useState(14)
   const [error, setError] = useState(null)
@@ -39,7 +41,9 @@ function PlantDetail() {
 
   const load = useCallback(() => {
     Promise.all([getPlantReadings(id, days), getCycles(id), getEnvironment(id), getCareLog(id), getProfiles()])
-      .then(([d, c, env, log, profileList]) => {
+      .then(async ([d, c, env, log, profileList]) => {
+        // The probe's raw detail needs the sensor ID, which the readings bring
+        setProbe(d.plant.sensorId ? await getProbe(d.plant.sensorId) : null)
         setProfiles(profileList)
         setData(d)
         setCycles(c)
@@ -147,6 +151,7 @@ function PlantDetail() {
       <HistorySection data={data} days={days} onDaysChange={setDays} now={now} />
       <EnvironmentSection environment={environment} profileName={plant.profileName} place={plant.location} />
       <CareLogSection plantId={plant.id} events={careLog} onChanged={load} />
+      <ProbeSection plant={plant} probe={probe} now={now} />
     </div>
   )
 }

@@ -1,6 +1,7 @@
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import PlantList from './pages/PlantList'
 import HubSetup from './pages/HubSetup'
+import LiveProbe from './pages/LiveProbe'
 import PlantDetail from './pages/PlantDetail'
 import ProfileList from './pages/ProfileList'
 import './houseplants.css'
@@ -13,7 +14,7 @@ const tab = ({ isActive }) => (isActive ? 'hp-subnav-link active' : 'hp-subnav-l
 function Houseplants() {
   const { pathname } = useLocation()
   // "Plants" covers the list and every plant's own page (/plants/:id)
-  const onPlants = !/^\/plants\/(profiles|hubs)/.test(pathname)
+  const onPlants = !/^\/plants\/(profiles|hubs)/.test(pathname) // /plants/hubs/:id/live counts as Hubs
   return (
     <>
       <nav className="hp-subnav" aria-label="Houseplants">
@@ -27,6 +28,7 @@ function Houseplants() {
         <Route index element={<PlantList />} />
         <Route path="profiles" element={<ProfileList />} />
         <Route path="hubs" element={<HubSetup />} />
+        <Route path="hubs/:hubId/live" element={<LiveProbe />} />
         <Route path=":id" element={<PlantDetail />} />
       </Routes>
     </>

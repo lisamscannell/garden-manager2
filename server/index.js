@@ -14,6 +14,7 @@ import {
   downsample,
   findWaterings,
   moisturePct,
+  readingNoise,
   localDay,
   summarize,
   toPctSeries,
@@ -903,8 +904,10 @@ app.post("/api/hubs/:id/live", (req, res) => {
     return res.status(404).json({ error: "Hub not found" });
   }
   const minutes = Math.min(30, Math.max(0, Number(req.body?.minutes) || 0));
-  // Starting fresh clears old samples so the page doesn't show a stale session
-  live.set(req.params.id, { until: minutes ? nowTs() + minutes * 60 : 0, samples: [] });
+  // Extending a running session keeps its samples (so traces don't reset);
+  // starting a new one clears them so the page doesn't show a stale session
+  const keep = minutes && liveUntil(req.params.id) ? live.get(req.params.id).samples : [];
+  live.set(req.params.id, { until: minutes ? nowTs() + minutes * 60 : 0, samples: keep });
   res.json({ liveUntil: liveUntil(req.params.id) });
 });
 
@@ -952,8 +955,10 @@ app.put("/api/sensors/:id", (req, res) => {
       db.prepare("UPDATE sensors SET plantId = NULL WHERE plantId = ? AND id != ?").run(next.plantId, next.id);
     }
     db.prepare(
-      "UPDATE sensors SET plantId = @plantId, dryMv = @dryMv, wetMv = @wetMv, active = @active WHERE id = @id",
-    ).run(next);
+      `UPDATE sensors SET plantId = @plantId, dryMv = @dryMv, wetMv = @wetMv, active = @active,
+         calibratedAt = CASE WHEN @dryMv IS NOT dryMv OR @wetMv IS NOT wetMv THEN @now ELSE calibratedAt END
+       WHERE id = @id`,
+    ).run({ ...next, now: nowTs() });
     if (next.plantId !== sensor.plantId || next.dryMv !== sensor.dryMv || next.wetMv !== sensor.wetMv) {
       redetectWatering(next);
     }
@@ -1003,10 +1008,32 @@ app.post("/api/sensors/:id/calibrate", (req, res) => {
   }
 
   db.transaction(() => {
-    db.prepare("UPDATE sensors SET dryMv = @dryMv, wetMv = @wetMv WHERE id = @id").run(next);
+    db.prepare("UPDATE sensors SET dryMv = @dryMv, wetMv = @wetMv, calibratedAt = @now WHERE id = @id").run({ ...next, now: nowTs() });
     redetectWatering(next);
   })();
   res.json(db.prepare("SELECT * FROM sensors WHERE id = ?").get(sensor.id));
+});
+
+// GET one probe's raw story for the Probe section: its last `hours` of raw
+// millivolts (default 24, max 168), latest reading, calibration and noise.
+app.get("/api/sensors/:id/probe", (req, res) => {
+  const sensor = db.prepare("SELECT * FROM sensors WHERE id = ?").get(req.params.id);
+  if (!sensor) return res.status(404).json({ error: "Sensor not found" });
+  const hours = Math.min(168, Math.max(1, parseInt(req.query.hours) || 24));
+  const readings = db
+    .prepare("SELECT ts, mv FROM moisture_readings WHERE sensorId = ? AND ts >= ? ORDER BY ts")
+    .all(sensor.id, nowTs() - hours * HOUR);
+  const hub = db.prepare("SELECT * FROM hubs WHERE id = ?").get(sensor.hubId);
+  const last = readings.at(-1) ?? null;
+  res.json({
+    sensor,
+    hubName: hub?.name ?? sensor.hubId,
+    readings,
+    lastMv: last?.mv ?? null,
+    lastTs: last?.ts ?? null,
+    pct: last ? moisturePct(last.mv, sensor.dryMv, sensor.wetMv) : null,
+    noiseMv: readingNoise(readings.map((r) => r.mv)),
+  });
 });
 
 // PUT { name } names a hub after its room, e.g. "Landing". Every plant on the

@@ -197,9 +197,15 @@ db.exec(`
     dryMv   REAL,
     wetMv   REAL,
     active  INTEGER NOT NULL DEFAULT 1,
+    calibratedAt INTEGER,
     UNIQUE (hubId, channel)
   )
 `)
+// When the dry/wet points last changed (Unix seconds), so the Probe section
+// can say "calibrated 3 weeks ago"
+try {
+  db.exec('ALTER TABLE sensors ADD COLUMN calibratedAt INTEGER')
+} catch (_) { /* column already exists */ }
 
 // The primary keys double as the (sensorId, ts) / (hubId, ts) indexes, and they
 // make uploads safe to repeat: if the hub re-sends a batch because it never got

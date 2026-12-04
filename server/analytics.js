@@ -374,3 +374,17 @@ export function vpdBandFromRh(rhMin, rhMax, tempC) {
     atTempC: tempC,
   }
 }
+
+// How jittery a probe's raw readings are, in mV (roughly the standard
+// deviation of its noise). Uses reading-to-reading changes: between two
+// 15-minute readings the soil barely dries, so a change is mostly noise, and
+// the spread of changes is the noise times √2. Jumps over 200 mV (a watering)
+// are left out. A healthy capacitive probe is around 5-20 mV; much more
+// suggests a loose wire, a probe not pushed in firmly, or a failing probe.
+export function readingNoise(mvs) {
+  if (mvs.length < 5) return null
+  const diffs = mvs.slice(1).map((v, i) => v - mvs[i]).filter(d => Math.abs(d) <= 200)
+  if (diffs.length < 4) return null
+  const meanSquare = diffs.reduce((a, d) => a + d * d, 0) / diffs.length
+  return Math.round(Math.sqrt(meanSquare / 2) * 10) / 10
+}

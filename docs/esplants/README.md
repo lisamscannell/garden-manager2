@@ -38,11 +38,12 @@ Done:
 - Humidity instead of VPD in profiles (ESP-015); Environment's VPD target is derived from it. The History chart shows the profile's ranges (labelled watering and soak lines, dashed humidity/temperature ranges, orange highlight where a line leaves its range, readout flags).
 - Profile section on the plant page (after the Care check): the same facts as the profile card (shared `components/ProfileFacts.jsx`), which plants share it, "Change profile" (switches in place) and "Edit this profile" (opens it on the Profiles page via route state and returns to the plant).
 - Plant location comes from its hub (ESP-016): hubs are named after their room ("Landing"), and plants show that name instead of having their own location field.
+- Probe section and Live Probe page (ESP-017): raw mV, calibration date, reading noise and a 24 h raw chart on each plant; every probe on a hub streaming as gauge tiles at `/plants/hubs/:hubId/live`; shared `useLiveProbe` hook and `lib/live.js` (also used by calibration).
 - Branding: the ESPlants icon (`brand/`, `components/EsplantsMark.jsx`) in the main nav ("ESPlants") and the first-run empty state; copy calls the device "your ESPlants hub".
 - Touched Lisa's code in three places: route + nav link in `App.jsx`, and a phone rule in `App.css` so five nav links wrap onto their own row.
 
 Next:
-1. Houseplants UI, continuing the build order in `UI_ARCHITECTURE.md` section 11: Probe section on the plant page (raw mV, calibration, link to live probe), the Live Probe page, and polish (raw-values toggle, CSV export link, °F/°C setting)
+1. Houseplants UI, continuing the build order in `UI_ARCHITECTURE.md` section 11: polish (raw-values toggle, CSV export link, °F/°C setting), then the ESP32 firmware with `SIMULATE=1`
 2. ESP32 firmware with `SIMULATE=1` (follow the check-in / live / system contract in `PLAN.md` → API)
 3. Hardware bring-up when parts arrive
 
