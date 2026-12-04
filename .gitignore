@@ -27,3 +27,7 @@ server/garden.db
 
 # Local secrets (HUB_KEY for the plant hub)
 .env
+
+# ESP32 firmware: build output and WiFi/hub-key secrets
+firmware/.pio
+firmware/include/secrets.h

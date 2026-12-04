@@ -14,7 +14,7 @@ kept apart from her `.context/` until the hand-over (plan step 8).
 
 ## Status
 
-**Last updated**: 2026-12-03
+**Last updated**: 2026-12-04
 
 Done:
 - Server: schema, `POST /api/telemetry` (with `HUB_KEY`), plants / hubs / sensors / readings routes, calibration, watering detection, analytics with unit tests
@@ -41,11 +41,13 @@ Done:
 - Probe section and Live Probe page (ESP-017): raw mV, calibration date, reading noise and a 24 h raw chart on each plant; every probe on a hub streaming as gauge tiles at `/plants/hubs/:hubId/live`; shared `useLiveProbe` hook and `lib/live.js` (also used by calibration).
 - Branding: the ESPlants icon (`brand/`, `components/EsplantsMark.jsx`) in the main nav ("ESPlants") and the first-run empty state; copy calls the device "your ESPlants hub".
 - Touched Lisa's code in three places: route + nav link in `App.jsx`, and a phone rule in `App.css` so five nav links wrap onto their own row.
+- Firmware with `SIMULATE=1` (`firmware/`, PlatformIO): WiFi and hub key from a gitignored `secrets.h`, NTP time, readings on the quarter hour into a 24 h RAM buffer, batched uploads with the `system` block, minute check-ins, live mode every 2 s. Tested on a bare ESP32 DevKit against the dev server: `hub-2` appears with 8 simulated probes, and live mode started from the API streamed samples within a minute.
 
 Next:
-1. Houseplants UI, continuing the build order in `UI_ARCHITECTURE.md` section 11: polish (raw-values toggle, CSV export link, °F/°C setting), then the ESP32 firmware with `SIMULATE=1`
-2. ESP32 firmware with `SIMULATE=1` (follow the check-in / live / system contract in `PLAN.md` → API)
-3. Hardware bring-up when parts arrive
+1. WiFi setup without reflashing: the hub opens its own setup network when it has no saved WiFi, plus an "Add a hub" first-run guide in the app
+2. OLED pages + wake button (plan step 5); without a screen, print the pages to serial
+3. Polish: CSV export link (the server route exists); °F/°C setting undecided
+4. Hardware bring-up when parts arrive (`sensors_real.cpp`)
 
 Open items:
 - Parts ordered? Shipping and probe prep are the slowest part of the plan.
@@ -59,6 +61,13 @@ npm run dev                 # app + API
 npm run sim -- --backfill 30d --setup   # a month of fake data, 8 demo plants
 npm run sim -- --live       # keep a fake hub running (Ctrl+C to stop)
 npm test                    # analytics unit tests
+```
+
+Firmware (from `firmware/`; copy `include/secrets.example.h` to `include/secrets.h` first):
+
+```powershell
+pio run -t upload           # then hold BOOT for a few seconds until it starts writing
+pio device monitor          # serial log
 ```
 
 ## Where the code is
