@@ -33,7 +33,17 @@
 // again, so after a power cut it doesn't sit in setup while the router boots.
 #define SETUP_TIMEOUT_S 300
 
+// The 0.96" SSD1306 OLED on I2C (SDA 21, SCL 22). It turns off after
+// SCREEN_ON_S to prevent burn-in; the wake button (SETUP_BUTTON_PIN) turns it
+// back on, and each press after that shows the next page of plants.
+#define OLED_ADDRESS 0x3C
+#define SCREEN_ON_S 30
+#define SCREEN_PAGE_S 5    // pages also turn by themselves while it's on
+// 1 = also print every screen to serial as FRAME <hex>, so it can be seen
+// without a display attached (open tools/oled-viewer.html in Chrome to watch it)
+#define MIRROR_SCREEN SIMULATE
+
 // Michigan time, so simulated daylight lines up with the real day.
 // Timestamps sent to the server are always UTC Unix seconds.
 #define TIMEZONE "EST5EDT,M3.2.0,M11.1.0"
-#define NTP_SERVER "pool.ntp.org"
+#define NTP_SERVER "pool.ntp.org"  // backed up by the server's clock (see uploaderBegin)

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!--
+  Shows the hub's OLED screen from its USB serial output, for testing without
+  a display attached. The firmware prints each new frame as "FRAME <hex>" when
+  MIRROR_SCREEN is on (config.h). Open this file in Chrome or Edge (they have
+  Web Serial), click Connect and pick the hub's port. Close the PlatformIO
+  serial monitor first: only one program can use the port at a time.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ESPlants screen viewer</title>
+<style>
+  body { margin: 0; padding: 2rem; background: #f5f0e8; color: #3b2a1a; font: 15px/1.5 system-ui, sans-serif; }
+  h1 { font: 700 1.6rem Georgia, serif; margin: 0 0 1rem; }
+  button { background: #4a6741; color: #fff; border: 0; border-radius: 99px; padding: .6rem 1.4rem; font: inherit; cursor: pointer; }
+  button:focus-visible { outline: 2px solid #4a6741; outline-offset: 2px; }
+  .screen { display: inline-block; margin: 1.25rem 0; padding: 14px; background: #1b1b1b; border-radius: 10px; }
+  canvas { display: block; width: 512px; height: 256px; image-rendering: pixelated; }
+  #status { color: #8a7a6a; margin-left: 1rem; }
+  pre { max-height: 16rem; overflow: auto; background: #fff; border: 1px solid rgba(74,103,65,.15); border-radius: 12px; padding: 1rem; font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>Hub screen</h1>
+<button id="connect">Connect</button><span id="status">Not connected</span>
+<div class="screen"><canvas id="oled" width="128" height="64" aria-label="Hub screen"></canvas></div>
+<pre id="log"></pre>
+<script>
+const ctx = document.getElementById('oled').getContext('2d')
+const log = document.getElementById('log')
+const status = document.getElementById('status')
+
+// The SSD1306 buffer: 8 rows of 128 bytes, each byte a column of 8 pixels
+function draw(hex) {
+  const img = ctx.createImageData(128, 64)
+  for (let y = 0; y < 64; y++) {
+    for (let x = 0; x < 128; x++) {
+      const byte = parseInt(hex.substr(2 * (x + (y >> 3) * 128), 2), 16)
+      const on = hex !== 'off' && (byte >> (y & 7)) & 1
+      const i = 4 * (y * 128 + x)
+      img.data.set(on ? [222, 238, 255, 255] : [8, 8, 8, 255], i)
+    }
+  }
+  ctx.putImageData(img, 0, 0)
+}
+
+function handle(line) {
+  if (line.startsWith('FRAME ')) return draw(line.slice(6))
+  log.textContent = (log.textContent + line + '\n').slice(-20000)
+  log.scrollTop = log.scrollHeight
+}
+
+document.getElementById('connect').onclick = async () => {
+  if (!('serial' in navigator)) return (status.textContent = 'This browser has no Web Serial; use Chrome or Edge.')
+  const port = await navigator.serial.requestPort()
+  await port.open({ baudRate: 115200 })
+  // Release the reset/boot lines so opening the port doesn't restart the hub
+  await port.setSignals({ dataTerminalReady: false, requestToSend: false })
+  status.textContent = 'Connected. Frames appear when the screen changes.'
+  const reader = port.readable.pipeThrough(new TextDecoderStream()).getReader()
+  let buf = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buf += value
+    let i
+    while ((i = buf.indexOf('\n')) >= 0) {
+      handle(buf.slice(0, i).trim())
+      buf = buf.slice(i + 1)
+    }
+  }
+}
+draw('off')
+</script>
+</body>
+</html>

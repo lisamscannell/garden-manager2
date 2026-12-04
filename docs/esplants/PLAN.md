@@ -119,7 +119,7 @@ Volume: 16 probes every 15 minutes is about 1,500 rows a day, roughly 560k a yea
 - `ts` is Unix seconds (the ESP32 gets the time over NTP). Missing channels are simply omitted.
 - Optional `"system": { "rssi": -63, "uptimeS": 86400, "freeHeap": 190000, "buffered": 0, "resetReason": "POWERON" }`, stored in `hub_status` when the upload has readings.
 - **Check-in:** between 15-minute readings the hub posts `"readings": []` once a minute. That updates `lastSeen` and lets it hear about live mode quickly.
-- **Response:** `{ ok, inserted, skipped, liveUntil }`. `liveUntil` is a Unix time, or 0.
+- **Response:** `{ ok, now, inserted, skipped, liveUntil, name, plants }`. `liveUntil` is a Unix time, or 0. `now` is the server's clock, which the hub uses if internet time doesn't answer at startup. `name` and `plants` (`[{ name, pct, status, days }]`, thirstiest first) are for the hub's screen (ESP-019).
 - **Live probe mode:** while `liveUntil` is in the future, the hub samples every ~2 s and posts single readings with `"live": true` (moisture only is fine). The server keeps these in memory for the Live Probe page and never stores them, so dunking a probe doesn't look like a watering. Each live response carries the current `liveUntil`; 0 means stop.
 - Upsert the hub (lastSeen, firmware). Auto-create a `sensors` row for any hub/channel it hasn't seen before, left unassigned. Insert all rows in one transaction, then run watering detection on the affected sensors.
 

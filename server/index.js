@@ -430,7 +430,17 @@ app.post("/api/telemetry", (req, res) => {
   for (const [sensorId, fromTs] of Object.entries(earliest)) {
     detectWatering(getSensor.get(sensorId), fromTs);
   }
-  res.json({ ok: true, inserted, skipped, liveUntil: liveUntil(hubId) });
+  // name and plants: for the hub's screen, on every upload and check-in so a
+  // rename or new assignment shows up there within a minute
+  res.json({
+    ok: true,
+    now, // the hub sets its clock from this if internet time (NTP) doesn't answer
+    inserted,
+    skipped,
+    liveUntil: liveUntil(hubId),
+    name: db.prepare("SELECT name FROM hubs WHERE id = ?").get(hubId).name,
+    plants: hubScreen(hubId, now),
+  });
 });
 
 // Plant + its sensor + the numbers for its card. Uses 30 days of history so a
@@ -505,6 +515,24 @@ const getPlant = (id) => db.prepare(`${PLANT_SELECT} WHERE p.id = ?`).get(id);
 
 // Thirstiest first: Needs water, Water soon, OK, No data; then fewest days left.
 const STATUS_ORDER = { "Needs water": 0, "Water soon": 1, OK: 2, "No data": 3 };
+const byThirst = (a, b) =>
+  STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || (a.daysUntilDry ?? Infinity) - (b.daysUntilDry ?? Infinity);
+
+// What a hub's screen shows: the plants on its probes, thirstiest first. The
+// hub only knows channels and millivolts, so the server sends names and %.
+function hubScreen(hubId, now) {
+  return db
+    .prepare(`${PLANT_SELECT} WHERE p.id IN (SELECT plantId FROM sensors WHERE hubId = ?)`)
+    .all(hubId)
+    .map((p) => plantWithSummary(p, now))
+    .sort(byThirst)
+    .map((p) => ({
+      name: p.name,
+      pct: p.currentPct == null ? null : Math.round(p.currentPct),
+      status: p.status,
+      days: p.daysUntilDry,
+    }));
+}
 
 // GET all plants with their current status and a 7-day sparkline
 app.get("/api/plants", (req, res) => {
@@ -516,11 +544,7 @@ app.get("/api/plants", (req, res) => {
       const { series, ...rest } = plantWithSummary(p, now);
       return { ...rest, spark: downsample(series.filter((s) => s.ts >= now - 7 * DAY), 2 * HOUR) };
     });
-  plants.sort(
-    (a, b) =>
-      STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
-      (a.daysUntilDry ?? Infinity) - (b.daysUntilDry ?? Infinity),
-  );
+  plants.sort(byThirst);
   res.json(plants);
 });
 

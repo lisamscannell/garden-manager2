@@ -275,7 +275,41 @@ Same format as `.context/DECISIONS.md`. Fold these in when handing the feature o
 - The password is saved on the chip, not in `secrets.h`, so it survives reflashing. `secrets.h` now holds only `HUB_KEY` and `SERVER_URL`, which are set once when the hub is built.
 - The setup network closes after 5 minutes and the hub retries the saved WiFi, so after a power cut it doesn't wait in setup while the router reboots. Holding the wake button (GPIO33) at power-up opens setup on purpose, e.g. for a new router.
 - The Hubs page shows the steps: full when no hub has reported yet, collapsed under "Add another hub, or move one to a new WiFi" otherwise.
-- NTP tries `pool.ntp.org`; if there's no time after 20 s it logs the gateway and DNS, then switches to time servers by IP address. On the dev board the pool missed once in four boots.
+- NTP tries `pool.ntp.org`; if there's no time after 20 s it logs the gateway and DNS, then switches to time servers by IP address. On the dev board the pool missed once in four boots. (Replaced by the server-clock fallback in ESP-020.)
 - The setup page is restyled to match Garden Manager: `firmware/include/wm_strings_esplants.h` is our copy of WiFiManager's strings file (page text, styles, network rows), picked with `WM_STRINGS_FILE`. WiFiManager is pinned to 2.0.17 because the copy must match that version; to upgrade, copy the new version's `wm_strings_en.h` and redo the changes between the `ESPlants:` comment and the end of `HTTP_STYLE`. The phone has no internet during setup, so headings fall back to Georgia.
 
 **Consequences**: (+) Lisa can set up or move a hub from her phone without a computer, on a page that looks like the rest of Garden Manager. (-) The setup page stops updating when the hub switches networks; its "Connecting to your WiFi" page and the guide both say this is normal. (-) The setup network is open, so a neighbour in range during those 5 minutes could pick the WiFi; the hub key still stops anyone posting data as the hub.
+---
+
+## ESP-019: The hub's screen
+
+**Date**: 2026-12-04
+**Status**: Accepted
+
+**Context**: The hub only knows probe channels and millivolts. Plant names, calibration and watering status live on the server.
+
+**Decision**:
+- Every telemetry reply (uploads and minute check-ins) carries the hub's room `name` and its `plants` (`name`, `pct`, `status`, `days`), sorted thirstiest first with the same comparator as the plant list (`byThirst`). The hub just draws them, so a rename or assignment shows on the screen within a minute.
+- 128x64 layout: a status line (room, page n/m, "now"/"3m"/"offline", WiFi bars), then four plants per page: name (11 characters, longer ones end in "."), a moisture bar and %. "Needs water" rows are inverted; uncalibrated probes show "--".
+- The screen turns off after 30 s against burn-in. The button (GPIO33, the same one that opens WiFi setup at power-up) wakes it on page 1; later presses turn the page. Pages also turn every 5 s while it's on.
+- Startup and WiFi setup show full-screen messages; setup names the network to join and 192.168.4.1.
+- Adafruit SSD1306 + GFX for drawing, ArduinoJson for the reply (the hand-parsed `liveUntil` no longer covered it).
+- With `MIRROR_SCREEN` (on while `SIMULATE` is), each new frame is printed to serial as `FRAME <hex>`, and `firmware/tools/oled-viewer.html` draws it in Chrome over Web Serial. That is how the screen was built and tested before the OLED arrived.
+
+**Consequences**: (+) Works with no display attached; the same code drives the real one. (-) Each check-in now runs the plant summaries for that hub's plants (about 16 ms for six plants on the dev server).
+
+---
+
+## ESP-020: Hub startup on weak WiFi
+
+**Date**: 2026-12-04
+**Status**: Accepted
+
+**Context**: On the dev board's weak signal (-73 to -81 dBm) three things failed intermittently: internet time (NTP) not answering, uploads timing out after 10 s, and a single failed WiFi join opening the setup network for 5 minutes.
+
+**Decision**:
+- WiFi power saving is off (`WiFi.setSleep(false)`). The hub runs on a charger, and the radio sleeping between beacons made pings take ~205 ms on average; with it off, 17 ms. The HTTP timeout is 15 s.
+- If internet time hasn't arrived 10 s after joining WiFi, the hub checks in every 10 s and sets its clock from the reply's `now`. This replaced trying time servers by IP address, which also failed sometimes. Tested by pointing NTP at a name that doesn't exist.
+- WiFiManager tries the saved WiFi 3 times before opening setup.
+
+**Consequences**: (+) The hub needs only WiFi and Garden Manager to start. (-) Slightly more power use, irrelevant on a charger.

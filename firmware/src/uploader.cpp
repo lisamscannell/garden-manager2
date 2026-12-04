@@ -5,9 +5,13 @@
 #include <HTTPClient.h>
 #include <WiFi.h>
 #include <WiFiManager.h>
+#include <ArduinoJson.h>
 #include <math.h>
+#include "display.h"
 #include "secrets.h"
 #include "uploader.h"
+
+static uint32_t lastContactTs = 0;  // when the server last answered
 
 // Ring buffer: when it is full the oldest reading is overwritten, so a long
 // outage loses the start of the gap rather than the most recent readings.
@@ -31,10 +35,14 @@ static void connectWiFi() {
   std::vector<const char *> menu = {"wifi"};  // just the WiFi page, none of the extras
   wm.setMenu(menu);
   wm.setConnectTimeout(30);
+  // On weak WiFi a single join attempt sometimes fails; one miss shouldn't
+  // put the hub into setup for 5 minutes
+  wm.setConnectRetries(3);
   wm.setConfigPortalTimeout(SETUP_TIMEOUT_S);
   wm.setAPCallback([](WiFiManager *) {
     Serial.println("Setup network open: on a phone, join WiFi \"" SETUP_AP_NAME "\"");
     Serial.println("A setup page should pop up; if not, browse to http://192.168.4.1");
+    displayMessage("WiFi setup", "On your phone, join", SETUP_AP_NAME, "then open 192.168.4.1");
   });
 
   pinMode(SETUP_BUTTON_PIN, INPUT_PULLUP);
@@ -51,30 +59,30 @@ static void connectWiFi() {
 void uploaderBegin() {
   connectWiFi();
   WiFi.setAutoReconnect(true);  // the core reconnects by itself after a dropout
+  // No WiFi power saving: the hub runs on a charger, and the radio napping
+  // between beacons added ~200 ms per packet, enough on weak WiFi for
+  // uploads to time out.
+  WiFi.setSleep(false);
   Serial.printf("WiFi \"%s\" connected, IP %s, signal %d dBm\n", WiFi.SSID().c_str(),
                 WiFi.localIP().toString().c_str(), WiFi.RSSI());
 
+  displayMessage("ESPlants", "Getting the time...");
   configTzTime(TIMEZONE, NTP_SERVER);
-  Serial.print("Waiting for NTP time");
-  uint32_t started = millis();
-  bool fallback = false;
+  Serial.println("Waiting for NTP time");
+  // Internet time sometimes doesn't answer (a lost lookup or reply on weak
+  // WiFi). The hub needs Garden Manager anyway, and every reply carries the
+  // server's clock, so after 10 s it checks in every 10 s and sets the time
+  // from whichever answers first. post() does the setting.
+  uint32_t started = millis(), asked = 0;
   while (time(nullptr) < 1700000000) {  // anything before Nov 2023 means "not set yet"
     delay(500);
-    Serial.print('.');
-    if (!fallback && millis() - started > 20000) {
-      // Diagnose, then try time servers by IP address in case looking up
-      // pool.ntp.org (DNS) is what's failing.
-      IPAddress ip;
-      bool dnsOk = WiFi.hostByName(NTP_SERVER, ip);
-      Serial.printf("\nNo time after 20 s. gateway %s, DNS %s, %s -> %s\n", WiFi.gatewayIP().toString().c_str(),
-                    WiFi.dnsIP(0).toString().c_str(), NTP_SERVER, dnsOk ? ip.toString().c_str() : "lookup failed");
-      Serial.print("Trying time servers by IP");
-      static String gateway = WiFi.gatewayIP().toString();  // static: SNTP keeps the pointer
-      configTzTime(TIMEZONE, "216.239.35.0", "162.159.200.1", gateway.c_str());
-      fallback = true;
+    if (millis() - started > 10000 && millis() - asked > 10000) {
+      asked = millis();
+      Serial.println("No internet time yet; asking Garden Manager");
+      checkIn();
     }
   }
-  Serial.println(" ok");
+  Serial.println("Time set");
 }
 
 static const char *resetReason() {
@@ -114,7 +122,7 @@ static void appendNumber(String &s, const char *key, float v, int decimals) {
 static long post(const String &body) {
   if (WiFi.status() != WL_CONNECTED) return -1;
   HTTPClient http;
-  http.setTimeout(10000);
+  http.setTimeout(15000);
   http.begin(SERVER_URL "/api/telemetry");
   http.addHeader("Content-Type", "application/json");
   http.addHeader("X-Hub-Key", HUB_KEY);
@@ -125,11 +133,35 @@ static long post(const String &body) {
     Serial.printf("Upload failed (%d): %s\n", code, reply.c_str());
     return -1;
   }
-  // The reply is tiny ({ok, inserted, skipped, liveUntil}), so a JSON library
-  // isn't worth adding just to pull out one number.
-  int i = reply.indexOf("\"liveUntil\":");
-  return i < 0 ? 0 : reply.substring(i + 12).toInt();
+  // Reply: { ok, now, inserted, skipped, liveUntil, name, plants: [{ name, pct, status, days }] }
+  JsonDocument doc;
+  if (deserializeJson(doc, reply)) return 0;
+  if (time(nullptr) < 1700000000 && doc["now"].is<uint32_t>()) {
+    timeval tv = {(time_t)doc["now"].as<uint32_t>(), 0};
+    settimeofday(&tv, nullptr);
+    Serial.println("Clock set from Garden Manager");
+  }
+  lastContactTs = time(nullptr);
+  if (doc["plants"].is<JsonArray>()) {
+    ScreenPlant list[NUM_CHANNELS];
+    int n = 0;
+    for (JsonObject p : doc["plants"].as<JsonArray>()) {
+      if (n == NUM_CHANNELS) break;
+      strlcpy(list[n].name, p["name"] | "", sizeof list[n].name);
+      list[n].pct = p["pct"].isNull() ? -1 : constrain(p["pct"].as<int>(), 0, 100);
+      String status = p["status"] | "";
+      list[n].status = status == "Needs water"  ? STATUS_NEEDS_WATER
+                       : status == "Water soon" ? STATUS_WATER_SOON
+                       : status == "OK"         ? STATUS_OK
+                                                : STATUS_NO_DATA;
+      n++;
+    }
+    displaySetPlants(doc["name"] | HUB_ID, list, n);
+  }
+  return doc["liveUntil"] | 0L;
 }
+
+uint32_t lastContact() { return lastContactTs; }
 
 static String header() {
   return "{\"hubId\":\"" HUB_ID "\",\"firmware\":\"" FIRMWARE_VERSION "\",";

@@ -5,6 +5,7 @@
 #include <Arduino.h>
 #include <math.h>
 #include "config.h"
+#include "display.h"
 #include "sensors.h"
 #include "uploader.h"
 
@@ -39,12 +40,18 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.printf("\nESPlants hub %s, firmware %s%s\n", HUB_ID, FIRMWARE_VERSION, SIMULATE ? " (SIMULATED sensors)" : "");
+  displayBegin();
+  displayMessage("ESPlants", "Connecting to WiFi...");
   sensorsBegin();
   uploaderBegin();
+  // Plant pages from here on. Usually the first upload fills them in, unless
+  // a check-in while waiting for the time already did.
+  if (!lastContact()) displaySetPlants(HUB_ID, nullptr, 0);
 }
 
 void loop() {
   time_t now = time(nullptr);
+  displayLoop(lastContact());
 
   if (now >= nextRead) {
     Reading r = takeReading(now);

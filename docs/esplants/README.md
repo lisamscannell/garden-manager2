@@ -45,10 +45,14 @@ Done:
 - Hub WiFi setup (ESP-018): with no saved WiFi the hub opens an `ESPlants-<hubId>` setup network (WiFiManager); the Hubs page walks through it. Tested from a phone on the dev board; the wake-button path (GPIO33) is untested until the button is wired.
 - Remove a hub: "Remove hub" next to Save when renaming a hub (`DELETE /api/hubs/:id`). Deletes its probes, readings and health history; its plants stay, unassigned. Handy for testing setup from scratch: a hub that's still plugged in comes back within a minute as new.
 
+- Hub screen (ESP-019): the OLED shows the hub's plants with moisture bars, thirstiest first, four to a page, under a status line (room, page, last upload, WiFi). It turns off after 30 s; the button wakes it and turns pages. Startup and WiFi setup show full-screen messages (setup shows the network to join). With no display attached, frames go to serial and `firmware/tools/oled-viewer.html` draws them in Chrome. Tested with the viewer and the real button on the dev board; not yet on a real OLED.
+- Startup on weak WiFi (ESP-020): WiFi power saving off, 3 join attempts before setup opens, and the server's clock as a fallback for internet time.
+
 Next:
-1. OLED pages + wake button (plan step 5); without a screen, print the pages to serial. The OLED should show the setup network's name while it's open.
+1. Switch to the larger app partition before adding sensor code (flash is at 82.7%)
 2. Polish: CSV export link (the server route exists); °F/°C setting undecided
-3. Hardware bring-up when parts arrive (`sensors_real.cpp`)
+3. Hardware bring-up when parts arrive (`sensors_real.cpp`, check the screen on a real OLED)
+4. Six test plants (Basil, Fiddle Leaf Fig, Aloe, Rosemary, Bird of Paradise, Mint) sit on hub-2's probes in the dev database for the screen; delete them when done
 
 Open items:
 - Parts ordered? Shipping and probe prep are the slowest part of the plan.
