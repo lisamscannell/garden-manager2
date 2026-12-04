@@ -273,8 +273,8 @@ function HubSetup() {
           <summary>Add another hub, or move one to a new WiFi</summary>
           <p className="hp-intro">
             A new hub opens its setup network the first time it's plugged in. To move a hub to a new
-            WiFi (a new router or password), hold its button while you plug it in; its setup network
-            opens. Then:
+            WiFi (a new router or password), hold its button while you plug it in and keep holding until
+            its screen says WiFi setup (a couple of seconds); its setup network opens. Then:
           </p>
           <AddHubSteps />
         </details>
