@@ -49,7 +49,7 @@ function HubHeader({ hub, now, onRenamed }) {
     <div className="hp-hub-header">
       <div>
         <h2 className="hp-hub-name">{named ? hub.name : 'ESPlants hub'}</h2>
-        <p className="hp-subline">{named ? `ESPlants hub ${hub.id}` : `${hub.id}, not named yet`}</p>
+        <p className="hp-subline">{named ? hub.id : `${hub.id}, not named yet`}</p>
       </div>
       <div className="hp-hub-header-side">
         <span className={online ? 'badge badge-green' : 'badge badge-gray'}>{online ? 'Online' : 'Offline'}</span>
