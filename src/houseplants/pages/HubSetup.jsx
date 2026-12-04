@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { getHubs, getPlants, updateHub, updateSensor } from '../lib/api'
+import { deleteHub, getHubs, getPlants, updateHub, updateSensor } from '../lib/api'
 import { duration, mv, pct, tempF, timeAgo, wifi } from '../lib/format'
 import usePolling from '../lib/usePolling'
 import CalibrateProbe from './CalibrateProbe'
@@ -13,7 +13,7 @@ const ONLINE_WITHIN = 20 * 60 // uploads come every 15 min; check-ins every minu
 
 // A hub is named after its room ("Landing"), and that name is the location of
 // every plant on it (ESP-016), so naming it is the one setting it needs.
-function HubHeader({ hub, now, onRenamed }) {
+function HubHeader({ hub, now, onChanged }) {
   const named = hub.name && hub.name !== hub.id
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(named ? hub.name : '')
@@ -23,9 +23,22 @@ function HubHeader({ hub, now, onRenamed }) {
     try {
       await updateHub(hub.id, { name })
       setEditing(false)
-      onRenamed()
+      onChanged()
     } catch (e) {
       alert(`Couldn't name the hub: ${e.message}`)
+    }
+  }
+
+  async function remove() {
+    const ok = confirm(
+      `Remove ${named ? hub.name : hub.id}? Its probes and all their readings are deleted, and its plants become unassigned (their care logs are kept). If the hub is still plugged in, it comes back within a minute as a new, unnamed hub.`,
+    )
+    if (!ok) return
+    try {
+      await deleteHub(hub.id)
+      onChanged()
+    } catch (e) {
+      alert(`Couldn't remove the hub: ${e.message}`)
     }
   }
 
@@ -40,6 +53,7 @@ function HubHeader({ hub, now, onRenamed }) {
         <div className="hp-hub-rename-actions">
           <button className="save-btn save-btn-sm" onClick={save}>Save</button>
           <button className="ghost-btn" onClick={() => setEditing(false)}>Cancel</button>
+          <button className="hp-delete-btn" onClick={remove}>Remove hub</button>
         </div>
       </div>
     )
@@ -228,7 +242,7 @@ function HubSetup() {
 
       {hubs.map(hub => (
         <section key={hub.id} className="hp-hub">
-          <HubHeader hub={hub} now={now} onRenamed={load} />
+          <HubHeader hub={hub} now={now} onChanged={load} />
           <HubFacts hub={hub} now={now} />
           <h3 className="hp-hub-subtitle">Probes</h3>
           {hub.sensors.length === 0 ? (

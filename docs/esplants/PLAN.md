@@ -131,6 +131,7 @@ Read/manage routes:
 - `PUT /api/sensors/:id`: assign a plant, set calibration.
 - `POST /api/sensors/:id/calibrate` with `{ point: 'dry' | 'wet' }`: stores the probe's current LIVE reading as that point, and refuses swapped or too-close dry/wet pairs (ESP-012).
 - `PUT /api/hubs/:id` with `{ name }`: name a hub after its room; it becomes the location of its plants.
+- `DELETE /api/hubs/:id`: remove a hub with its probes, readings and health history; its plants stay, unassigned. A hub still plugged in reappears at its next check-in, as new.
 - `POST /api/plants/:id/events` with `{ type, ts?, note? }`: care log ("I watered it" is `{ type: 'watered' }`). `DELETE /api/events/:id` removes one, e.g. a false detection.
 - `GET /api/plants/:id/export.csv?days=30`: raw readings for spreadsheets.
 - `GET /api/plants/:id/environment?days=90`: the plant's hub summarized per local day (DLI, hours above 100 lux, temp/RH min-max, VPD avg/min/max, hours of readings) plus the profile's targets.

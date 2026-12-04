@@ -43,6 +43,7 @@ Done:
 - Touched Lisa's code in three places: route + nav link in `App.jsx`, and a phone rule in `App.css` so five nav links wrap onto their own row.
 - Firmware with `SIMULATE=1` (`firmware/`, PlatformIO): WiFi and hub key from a gitignored `secrets.h`, NTP time, readings on the quarter hour into a 24 h RAM buffer, batched uploads with the `system` block, minute check-ins, live mode every 2 s. Tested on a bare ESP32 DevKit against the dev server: `hub-2` appears with 8 simulated probes, and live mode started from the API streamed samples within a minute.
 - Hub WiFi setup (ESP-018): with no saved WiFi the hub opens an `ESPlants-<hubId>` setup network (WiFiManager); the Hubs page walks through it. Tested from a phone on the dev board; the wake-button path (GPIO33) is untested until the button is wired.
+- Remove a hub: "Remove hub" next to Save when renaming a hub (`DELETE /api/hubs/:id`). Deletes its probes, readings and health history; its plants stay, unassigned. Handy for testing setup from scratch: a hub that's still plugged in comes back within a minute as new.
 
 Next:
 1. OLED pages + wake button (plan step 5); without a screen, print the pages to serial. The OLED should show the setup network's name while it's open.

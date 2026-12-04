@@ -1047,6 +1047,26 @@ app.put("/api/hubs/:id", (req, res) => {
   res.json(db.prepare("SELECT * FROM hubs WHERE id = ?").get(req.params.id));
 });
 
+// DELETE a hub and everything it recorded: its probes, their readings, its
+// light/air readings and health history. Plants on it stay, unassigned, with
+// their care logs. A hub that is still plugged in comes back at its next
+// check-in as a new, unnamed hub with no history.
+app.delete("/api/hubs/:id", (req, res) => {
+  const id = req.params.id;
+  if (!db.prepare("SELECT 1 FROM hubs WHERE id = ?").get(id)) {
+    return res.status(404).json({ error: "Hub not found" });
+  }
+  db.transaction(() => {
+    db.prepare("DELETE FROM moisture_readings WHERE sensorId IN (SELECT id FROM sensors WHERE hubId = ?)").run(id);
+    db.prepare("DELETE FROM sensors WHERE hubId = ?").run(id);
+    db.prepare("DELETE FROM env_readings WHERE hubId = ?").run(id);
+    db.prepare("DELETE FROM hub_status WHERE hubId = ?").run(id);
+    db.prepare("DELETE FROM hubs WHERE id = ?").run(id);
+  })();
+  live.delete(id);
+  res.json({ ok: true });
+});
+
 // Nginx serves the frontend in production — Express only handles /api routes
 
 const PORT = process.env.PORT || 3001;

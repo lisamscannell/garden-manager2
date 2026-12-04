@@ -23,6 +23,7 @@ export const updateProfile = (id, profile) => request('PUT', `/profiles/${id}`, 
 export const deleteProfile = id => request('DELETE', `/profiles/${id}`)
 export const getHubs = () => request('GET', '/hubs')
 export const updateHub = (id, hub) => request('PUT', `/hubs/${id}`, hub)
+export const deleteHub = id => request('DELETE', `/hubs/${id}`)
 export const updateSensor = (id, changes) => request('PUT', `/sensors/${id}`, changes)
 export const calibrateSensor = (id, point) => request('POST', `/sensors/${id}/calibrate`, { point })
 // Live probe mode: the hub streams every ~2 s for `minutes` (0 stops it)
