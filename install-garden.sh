@@ -36,6 +36,7 @@ fi
 # Copy server files and package manifests (never overwrites garden.db)
 cp ~/garden-manager-staging/server/db.js "$APP_DIR/server/"
 cp ~/garden-manager-staging/server/index.js "$APP_DIR/server/"
+cp ~/garden-manager-staging/server/analytics.js "$APP_DIR/server/"
 cp ~/garden-manager-staging/package.json "$APP_DIR/"
 cp ~/garden-manager-staging/package-lock.json "$APP_DIR/"
 

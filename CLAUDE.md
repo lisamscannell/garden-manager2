@@ -37,7 +37,7 @@ Before the session ends:
 ## Current Focus
 
 **Phase**: Phase 5 — Polish & Maintenance
-**Working on**: All core features implemented; next is Home page dashboard
+**Working on**: Houseplant telemetry (see `.context/PLANT_TELEMETRY_PLAN.md`); server and simulator done, Houseplants UI next
 **Key constraint**: Plain CSS only; one feature at a time; explain WHY when introducing new concepts
 
 ## Reference

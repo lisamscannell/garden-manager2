@@ -15,7 +15,7 @@ echo.
 echo === Packaging for deployment ===
 del "%ZIP%" 2>nul
 cd /d "%PROJECT%"
-"C:\Program Files\7-Zip\7z.exe" a "%ZIP%" dist\ server\db.js server\index.js package.json package-lock.json
+"C:\Program Files\7-Zip\7z.exe" a "%ZIP%" dist\ server\db.js server\index.js server\analytics.js package.json package-lock.json
 
 echo.
 echo === Uploading to server ===

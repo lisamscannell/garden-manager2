@@ -65,6 +65,14 @@ localStorage is used as a fast read cache for frost dates and zip code (written 
 | PUT | `/api/tasks/:id` | Update task |
 | GET | `/api/settings` | All settings as `{ key: value }` |
 | PUT | `/api/settings` | Upsert one or more settings |
+| POST | `/api/telemetry` | Plant hub upload (needs `X-Hub-Key` header = `HUB_KEY` env var) |
+| GET | `/api/plants` | Plants with status, moisture %, days until dry, 7-day sparkline; thirstiest first |
+| POST/PUT/DELETE | `/api/plants[/:id]` | Plant CRUD (delete unassigns its probe) |
+| GET | `/api/plants/:id/readings?days=14` | Moisture %, waterings, light/temp/RH, daily DLI |
+| POST | `/api/plants/:id/watered` | Manual "I watered it" |
+| GET | `/api/hubs` | Hubs with every channel's latest raw mV |
+| PUT | `/api/sensors/:id` | Assign to a plant, set calibration, turn on/off |
+| POST | `/api/sensors/:id/calibrate` | `{ point: 'dry' \| 'wet' }` records the current reading |
 
 ---
 
@@ -89,7 +97,21 @@ tasks (id, sowingEventId→sowing_events, category, description,
        notes, dueDate, status)
 
 settings (key PK, value)
+
+-- Houseplant telemetry (ts / lastSeen are Unix seconds)
+plants (id, name, species, location, notes, dryThresholdPct, status, dateAdded)
+hubs (id, name, location, firmware, lastSeen)
+sensors (id 'hub-1-ch03', hubId, channel, plantId NULL, dryMv, wetMv, active)
+moisture_readings (sensorId, ts, mv)     PK (sensorId, ts)
+env_readings (hubId, ts, lux, tempC, rh) PK (hubId, ts)
+watering_events (id, plantId, ts, source 'detected' | 'manual')
 ```
+
+### Houseplant telemetry
+
+An ESP32 hub (firmware in `firmware/`, not deployed) reads up to 16 soil probes plus light and temp/humidity, and posts batches of raw readings to `/api/telemetry`. The server stores raw millivolts and does all the math on read (`server/analytics.js`): calibration to %, 3-sample median smoothing, watering detection (a 15-point jump within 2 samples), drying rate, days until dry, status and daily light integral. Readings are `INSERT OR IGNORE` on their primary key, so a hub re-sending a batch is harmless.
+
+`scripts/simulate-hub.js` (`npm run sim`) fakes a hub for development; see the comment at its top. The full plan is in `.context/PLANT_TELEMETRY_PLAN.md`.
 
 **Notes**: `seasons` is stored as a JSON string; serialization handled in `server/index.js` `toRow`/`fromRow` helpers. Sowing event IDs are generated as `YYMMDD-{seedRowId}-{count}`.
 

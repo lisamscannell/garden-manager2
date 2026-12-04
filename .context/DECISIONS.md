@@ -97,6 +97,48 @@ Store frost dates as `MM-DD` (e.g. `"05-10"`). When used for date math, append t
 
 ---
 
+## ADR-005: Houseplant hub sends raw millivolts; the server calibrates
+
+**Date**: 2026-12-03
+**Status**: Accepted
+
+**Context**:
+Each capacitive soil probe reads a slightly different voltage for "bone dry" and "soaking wet". Something has to turn millivolts into a moisture %.
+
+**Decision**:
+The ESP32 hub only ever sends raw millivolts. Each probe's dry/wet calibration points live in the `sensors` table, and the server converts to % when data is read.
+
+**Rationale**:
+- Recalibrating a probe is a button on the Hub Setup page, never a firmware reflash
+- Old readings are reinterpreted with the new calibration automatically
+
+**Consequences**:
+- (+) The device stays simple; all the logic Lisa may want to tweak is in JavaScript
+- (-) Moisture % and watering detection are computed on each request (cheap at this data size)
+
+**Relevant code**: `server/analytics.js`, `server/index.js` (Houseplant telemetry section)
+
+---
+
+## ADR-006: Hub key in an environment variable, analytics in its own file
+
+**Date**: 2026-12-03
+**Status**: Accepted
+
+**Context**:
+The hub needs to prove who it is when posting to `/api/telemetry`, and the telemetry math needed tests.
+
+**Decision**:
+- The shared secret is `process.env.HUB_KEY` (in `.env` for dev, set through PM2 in production). It is NOT in the `settings` table, because `GET /api/settings` returns that whole table to anyone.
+- The pure math lives in `server/analytics.js` so `npm test` can test it without starting the server.
+
+**Consequences**:
+- (-) `ship.bat`, `server-install.sh` and `install-garden.sh` copy server files by name, so `server/analytics.js` was added to all three. Any future server file must be too, or production crashes on a missing import.
+
+**Relevant code**: `server/index.js` (`hubKeyMatches`), `server/analytics.js`, `ship.bat`, `server-install.sh`
+
+---
+
 <!-- Copy the template above for each new decision.
      Number sequentially: ADR-005, ADR-006, etc.
      When a decision is reversed, set Status to "Superseded by ADR-XXX" -->

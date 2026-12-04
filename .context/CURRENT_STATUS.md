@@ -1,6 +1,6 @@
 # Project Status
 
-**Last updated**: 2026-04-27
+**Last updated**: 2026-12-03
 
 ## Current Position
 
@@ -26,7 +26,11 @@
 
 ## In Progress
 
-- (Nothing actively in progress)
+**Houseplant telemetry** (plan: `.context/PLANT_TELEMETRY_PLAN.md`), being built in a private copy as a surprise.
+
+- **2026-12-03 done (plan step 1, plus the server half of steps 2-3)**: telemetry tables in `db.js`; `POST /api/telemetry` with `HUB_KEY` check; plants CRUD, hubs, sensor assign/calibrate, readings and manual-watering routes; `server/analytics.js` with unit tests (`npm test`); `scripts/simulate-hub.js` with `--backfill`, `--live` and `--setup`. Checked: 30-day backfill inserts ~30k rows in ~2 s, watering detection finds every simulated watering, bad or missing key gets 401.
+- **Next**: Houseplants UI (plant list cards, plant detail charts as inline SVG, hub setup page), then ESP32 firmware with `SIMULATE=1`.
+- Dev setup: `copy .env.example .env` and put any long random string in `HUB_KEY`; `npm run dev`; then `npm run sim -- --backfill 30d --setup`.
 
 ## Next Up
 

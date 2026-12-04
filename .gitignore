@@ -24,3 +24,6 @@ server/garden.db
 *.njsproj
 *.sln
 *.sw?
+
+# Local secrets (HUB_KEY for the plant hub)
+.env

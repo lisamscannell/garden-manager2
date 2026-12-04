@@ -65,6 +65,84 @@ db.exec(`
   )
 `)
 
+// ── Houseplant telemetry ──────────────────────────────────────────────────────
+// An ESP32 "hub" reads up to 16 soil probes plus one light and one temp/humidity
+// sensor. Timestamps (ts, lastSeen) are Unix seconds because that is what the
+// device sends; the UI turns them into local dates.
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS plants (
+    id              TEXT PRIMARY KEY,
+    name            TEXT NOT NULL,
+    species         TEXT,
+    location        TEXT,
+    notes           TEXT,
+    dryThresholdPct REAL NOT NULL DEFAULT 30,
+    status          TEXT NOT NULL DEFAULT 'Active',
+    dateAdded       TEXT
+  )
+`)
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS hubs (
+    id       TEXT PRIMARY KEY,
+    name     TEXT,
+    location TEXT,
+    firmware TEXT,
+    lastSeen INTEGER
+  )
+`)
+
+// One row per hub channel. Created automatically the first time a hub reports
+// that channel; plantId stays NULL until someone assigns it on the Hub Setup page.
+// dryMv/wetMv are the calibration points: the device only ever sends raw
+// millivolts, so recalibrating a probe never needs a firmware change.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS sensors (
+    id      TEXT PRIMARY KEY,
+    hubId   TEXT NOT NULL REFERENCES hubs(id),
+    channel INTEGER NOT NULL,
+    plantId TEXT REFERENCES plants(id),
+    dryMv   REAL,
+    wetMv   REAL,
+    active  INTEGER NOT NULL DEFAULT 1,
+    UNIQUE (hubId, channel)
+  )
+`)
+
+// The primary keys double as the (sensorId, ts) / (hubId, ts) indexes, and they
+// make uploads safe to repeat: if the hub re-sends a batch because it never got
+// the reply, INSERT OR IGNORE skips rows it already has.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS moisture_readings (
+    sensorId TEXT NOT NULL,
+    ts       INTEGER NOT NULL,
+    mv       REAL NOT NULL,
+    PRIMARY KEY (sensorId, ts)
+  ) WITHOUT ROWID
+`)
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS env_readings (
+    hubId TEXT NOT NULL,
+    ts    INTEGER NOT NULL,
+    lux   REAL,
+    tempC REAL,
+    rh    REAL,
+    PRIMARY KEY (hubId, ts)
+  ) WITHOUT ROWID
+`)
+
+db.exec(`
+  CREATE TABLE IF NOT EXISTS watering_events (
+    id      TEXT PRIMARY KEY,
+    plantId TEXT NOT NULL REFERENCES plants(id),
+    ts      INTEGER NOT NULL,
+    source  TEXT NOT NULL
+  )
+`)
+db.exec('CREATE INDEX IF NOT EXISTS idx_watering_plant_ts ON watering_events (plantId, ts)')
+
 // Add plannedSowDate to existing databases that predate this column
 try {
   db.exec('ALTER TABLE sowing_events ADD COLUMN plannedSowDate TEXT')
