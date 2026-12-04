@@ -4,9 +4,11 @@
 #include <Arduino.h>
 #include <HTTPClient.h>
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <WiFiManager.h>
 #include <ArduinoJson.h>
 #include <math.h>
+#include "certs.h"
 #include "display.h"
 #include "secrets.h"
 #include "uploader.h"
@@ -143,15 +145,25 @@ static void appendNumber(String &s, const char *key, float v, int decimals) {
   s += ",\"" + String(key) + "\":" + String(v, decimals);
 }
 
+// HTTPS when SERVER_URL is https:// (production), checked against the
+// Let's Encrypt roots; plain HTTP for the dev server on the LAN. The hub key
+// travels in a header, so it must never go to the internet unencrypted.
+static const bool SECURE = strncmp(SERVER_URL, "https://", 8) == 0;
+static WiFiClientSecure secureClient;
+static WiFiClient plainClient;
+
 // Posts one body. Returns liveUntil from the reply, or -1 on any failure.
 static long post(const String &body) {
   if (WiFi.status() != WL_CONNECTED) return -1;
+  if (SECURE) secureClient.setCACert(LETS_ENCRYPT_ROOTS);
   HTTPClient http;
   http.setTimeout(15000);
-  http.begin(SERVER_URL "/api/telemetry");
+  http.begin(SECURE ? (WiFiClient &)secureClient : plainClient, SERVER_URL "/api/telemetry");
   http.addHeader("Content-Type", "application/json");
   http.addHeader("X-Hub-Key", HUB_KEY);
   int code = http.POST(body);
+  // Any HTTP reply, even an error, proves the network works (for the watchdog)
+  if (code > 0) lastGotThroughMs = millis();
   String reply = code > 0 ? http.getString() : http.errorToString(code);
   http.end();
   if (code != 200) {

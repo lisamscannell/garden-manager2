@@ -48,11 +48,14 @@ Done:
 - Hub screen (ESP-019): a home page (light, humidity, temperature), a hub page (ID, firmware, IP, WiFi) and the plant pages (moisture bars, thirstiest first, four to a page). Press wakes it on home and steps through pages; holding switches between info and plants. It turns off after 30 s. Startup and WiFi setup show full-screen messages (setup shows the network to join). With no display attached, frames go to serial and `firmware/tools/oled-viewer.html` draws them in Chrome. Tested with the viewer and the real button on the dev board; not yet on a real OLED.
 - Startup on weak WiFi (ESP-020): WiFi power saving off, 3 join attempts before setup opens, the server's clock as a fallback for internet time, and a watchdog that rejoins WiFi when nothing gets through (30 s at startup, 3 minutes while running).
 
+- HTTPS and more room (ESP-021): `SERVER_URL` starting with `https://` makes the hub use HTTPS, checked against Let's Encrypt's roots in `firmware/include/certs.h`. Tested on the dev board against production (`https://garden.mikechuck.com`, which answered "Cannot POST /api/telemetry" because that route isn't deployed yet), with the clock unset, and refused by a non-Let's Encrypt site. The `min_spiffs` partition gives the program 1.875 MB (55% used).
+
 Next:
-1. Switch to the larger app partition before adding sensor code (flash is at 82.7%)
+1. Real sensor code (`sensors_real.cpp`) written against the datasheets; needs which light and temp/RH sensors were ordered
 2. Polish: CSV export link (the server route exists); °F/°C setting undecided
-3. Hardware bring-up when parts arrive (`sensors_real.cpp`, check the screen on a real OLED)
-4. Six test plants (Basil, Fiddle Leaf Fig, Aloe, Rosemary, Bird of Paradise, Mint) sit on hub-2's probes in the dev database for the screen; delete them when done
+3. Hardware bring-up when parts arrive (check the screen on a real OLED)
+4. Deploy (with Dad): server code, `HUB_KEY` in PM2, then flash the hub with `SERVER_URL "https://garden.mikechuck.com"` and the production key
+5. Six test plants (Basil, Fiddle Leaf Fig, Aloe, Rosemary, Bird of Paradise, Mint) sit on hub-2's probes in the dev database for the screen; delete them when done
 
 Open items:
 - Parts ordered? Shipping and probe prep are the slowest part of the plan.

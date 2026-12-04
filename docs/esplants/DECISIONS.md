@@ -316,3 +316,20 @@ Same format as `.context/DECISIONS.md`. Fold these in when handing the feature o
 - The serial mirror prints a blank line before each frame, and the viewer finds `FRAME` anywhere in a line, because the first bytes after a quiet spell sometimes arrived garbled. Once the USB link itself misbehaved (the same fragment repeated far faster than the link can carry); unplugging and replugging the USB cable cleared it.
 
 **Consequences**: (+) The hub needs only WiFi and Garden Manager to start, and gets itself unstuck. (-) Slightly more power use, irrelevant on a charger. (-) If Garden Manager itself is down, the hub rejoins WiFi every 3 minutes, which is harmless.
+---
+
+## ESP-021: HTTPS to production, and a larger program partition
+
+**Date**: 2026-12-04
+**Status**: Accepted
+
+**Context**: The hub key travels in a header, so production traffic must be encrypted, and the hub must not trust just any server. The firmware had also reached 82.8% of its 1.25 MB program slot.
+
+**Decision**:
+- `SERVER_URL` decides: `https://...` uses `WiFiClientSecure` with `setCACert(LETS_ENCRYPT_ROOTS)`; `http://` (the dev server on the LAN) stays plain. No `setInsecure()`.
+- `include/certs.h` holds four Let's Encrypt roots: ISRG Root X1 and X2, and the newer Root YR and YE (valid to 2045). Production (`garden.mikechuck.com`) is issued by YR2 under Root YR and sends Root YR cross-signed by X1, so X1 covers it today and Root YR keeps it working once Let's Encrypt stops cross-signing, without reflashing an installed hub. X1's fingerprint matches Windows' trusted store; the downloaded Root YR has the same key as the cross-signed copy the server sends.
+- Tested on the dev board: production answered over HTTPS (Express's "Cannot POST /api/telemetry", the route not deployed yet), including with the clock unset, so the server-clock fallback works over HTTPS; google.com was refused with "X509 - Certificate verification failed" before anything was sent.
+- The watchdog counts any HTTP reply (even an error) as getting through, so a hub with a wrong key doesn't keep rejoining WiFi.
+- Partition table `min_spiffs.csv`: 1.875 MB per program slot (55% used), still two slots so updates over WiFi stay possible later, and the saved-WiFi area is at the same address, so WiFi setup survived the switch.
+
+**Consequences**: (+) The production hub is ready to point at `https://garden.mikechuck.com` once the server code is deployed. (-) If Let's Encrypt ever moves to roots beyond these four, `certs.h` needs updating before the hub can connect.

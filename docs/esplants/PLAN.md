@@ -172,7 +172,7 @@ firmware/
   src/uploader.cpp        # NTP, RAM ring buffer (~24 h), batched POST, retry with backoff
   src/display.cpp         # SSD1306 pages, GPIO33 wake, 30 s timeout
 ```
-Use HTTPS to the production server with `WiFiClientSecure`. Pin the Let's Encrypt root (ISRG Root X1) instead of `setInsecure()` in the final build.
+Use HTTPS to the production server with `WiFiClientSecure`, checked against the Let's Encrypt roots (ISRG Root X1 and X2, Root YR and YE, in `include/certs.h`) instead of `setInsecure()`. Done: see ESP-021.
 
 ---
 
@@ -180,7 +180,7 @@ Use HTTPS to the production server with `WiFiClientSecure`. Pin the Let's Encryp
 - **Deploy only ships two server files.** `ship.bat` zips only `server/db.js` and `server/index.js`, and `server-install.sh` copies only those. Either keep the new server code in those two files, or add any new server files to both scripts. Otherwise production will crash on a missing import.
 - **`HUB_KEY` has to be set on the server.** PM2 starts the app with `pm2 start npm -- start`, so set it there: `HUB_KEY=... pm2 restart garden-manager --update-env`, then `pm2 save`.
 - **Deploying uses Dad's credentials.** The scripts use Mike's SSH key and login on `rentontrack.org`, so deploying the surprise means bringing him in on it.
-- **Confirm the production hostname and that HTTPS is active** (nginx `server_name`) before hard-coding the device URL.
+- **Production address: `https://garden.mikechuck.com`** (confirmed Dec 2026; Let's Encrypt certificate from YR2 under Root YR, cross-signed by ISRG Root X1). The hub's `SERVER_URL` for production is that address; it then talks HTTPS and checks the certificate against `firmware/include/certs.h` (ESP-021).
 - **Keep it secret with a private copy, not a GitHub fork.** A fork of a public repo can't be private and shows in her fork list. Clone it and push to a new private repo. After Christmas, hand the changes back to her repo.
 - **`firmware/` is never deployed,** since the scripts only ship `dist/` and the server files.
 

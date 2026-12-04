@@ -6,6 +6,9 @@
 // Must match HUB_KEY in the server's .env (dev) or PM2 environment (production).
 #define HUB_KEY "same-as-server-HUB_KEY"
 
-// Where to send readings. In dev that's this PC's LAN address and the API port
-// (not localhost: to the ESP32, localhost is itself).
+// Where to send readings, without a trailing slash.
+// Dev: this PC's LAN address and the API port (not localhost: to the ESP32,
+// localhost is itself). Plain http is only OK on your own network.
+// Production: the https:// address Garden Manager is served at. The hub then
+// uses HTTPS and only accepts a Let's Encrypt certificate (certs.h).
 #define SERVER_URL "http://192.168.0.172:3001"
