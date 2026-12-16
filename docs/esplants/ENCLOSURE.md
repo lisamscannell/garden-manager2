@@ -282,6 +282,28 @@ History: pass 1 (shapes), pass 2 (structure), pass 3 (OLED, sensors, button),
 pass 4 (header board, USB passage), pass 5 (cable clamp), pass 6 (cap screw),
 pass 7 (button stand-ins); screenshots `hardware/enclosure/pass*_*.png`.
 
+## Tolerance coupon (2026-12-16)
+
+`hardware/enclosure/print/esplants_hub_tolerance_coupon.3mf` (built by
+`hardware/enclosure/build_coupon.py`): a 120 x 31 mm strip, 13 mm tall at its
+back wall, printed flat with no supports. Print it in the same material and
+settings as the enclosure. Every hole is engraved with its size; the first of
+each pair is the size in the model now.
+
+| Test | Holes | Prints like | Try | If the other size works better, set |
+|---|---|---|---|---|
+| M3 self-tapping | 2.5 / 2.7, vertical posts | board posts, cap block | An M3 x 8 screw: firm, no cracking | `standoff_pilot_d`, `m3_pilot_d` |
+| M2.5 self-tapping | 2.0 / 2.2, vertical posts | VEML posts, clamp bar | An M2.5 x 5 screw | `m25_pilot_d` |
+| M2 self-tapping | 1.6 / 1.8, vertical posts | SHT31 post | An M2 x 5 screw | `m2_pilot_d` |
+| M3 clearance | 3.4, through | back plate and cap holes | An M3 screw slides through | `screw_clear_d` |
+| Button | 11.6 / 11.8, through | soil cap | The button threads in, nut tightens flat | `button_d` |
+| M3 heat-set insert | 3.8 / 4.0 / 4.2, sideways into the wall | pot and saucer bosses | Insert goes in straight and flush, no bulge | `insert_hole_d` |
+| M2 self-tapping, sideways | 1.6 / 1.8, into the wall | OLED pilots | An M2 x 4 screw | `m2_pilot_d` (OLED shares it) |
+
+Changing a value: edit it in `PARAMS` in `build_enclosure.py` (or Change
+Parameters in the saved Fusion model), rebuild, re-export, and run
+`orient_3mf.py`.
+
 ## Still open
 
 1. Where the OLED's glass and viewing area sit on its board (`oled_glass_dy`,
@@ -290,7 +312,6 @@ pass 7 (button stand-ins); screenshots `hardware/enclosure/pass*_*.png`.
    more than about 9 mm reaches the main board's top edge.
 3. The heat-set inserts' recommended hole size, once bought (`insert_hole_d`,
    now 4.0 mm).
-4. A tolerance coupon before the long prints (insert hole, pilots, button
-   hole, 0.3 mm clearance).
+4. Print the tolerance coupon and apply what it shows (see above).
 5. The fusion-modeling skill's Validation Checklist was not run as a formal
    pass; the checks done are listed under Status.
