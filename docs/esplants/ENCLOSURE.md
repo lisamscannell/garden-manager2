@@ -99,7 +99,7 @@ solid lies on either screw path.
 
 ## Soil cap screw (2026-12-16)
 
-One M3 x 12 pan head self-tapping screw holds the soil cap: down through a
+One M3 x 10 pan head self-tapping screw holds the soil cap: down through a
 counterbored hole on the center line, 4 mm from the back, into an 8 x 8 x
 10 mm block on the back plate's inner face. A square block rather than a round
 boss so it prints cleanly with the back plate lying flat. The light window and
@@ -146,7 +146,7 @@ Mounting: the OLED sits behind a bevelled window in the pot body, just under
 the collar (a 27.8 mm board does not fit in the 22 mm rim under the soil cap).
 A flat pad inside the wall carries a glass pocket (0.2 mm side clearance, 1 mm
 up and down so the screws, not the glass, set the position) and four M2 pilot
-holes, 3 mm deep, at the board's holes: M2 x 5 self-tapping screws through the
+holes, 3 mm deep, at the board's holes: M2 x 4 self-tapping screws through the
 board. Skin left in front of the pilots: 1.4 mm (lower pair), 3.9 mm (upper).
 Once measured, `oled_glass_dy` moves the glass pocket and window relative to
 the board.
@@ -212,16 +212,21 @@ needs:
 |---|---|---|
 | 6 | M3 heat-set inserts (for a 4.0 mm hole, about 5 to 6 mm long) | 4 in the pot, 2 in the saucer |
 | 6 | M3 x 8 button or pan head screws | Back plate into the inserts (heads sit in 1.8 mm counterbores) |
-| 4 | M3 x 8 pan head self-tapping (or machine) screws | Protoboard onto the printed standoffs (2.5 mm pilots) |
-| 4 | M2 x 5 pan head self-tapping screws | OLED board into the pot wall |
-| 2 | M2.5 x 5 pan head self-tapping screws | VEML7700 under the soil cap |
+| 8 | M3 x 8 pan head self-tapping screws | Main board (4) and header board (4) onto their printed posts (2.5 mm pilots) |
+| 4 | M2 x 4 pan head self-tapping screws | OLED board into the pot wall (x 5 would bottom out in the 3 mm pilots) |
 | 1 | M2 x 5 pan head self-tapping screw | SHT31 in the saucer |
-| 2 | Wall screws (head under 8 mm, shank under 4 mm, e.g. #6 pan head) and anchors | Keyholes, wall mounting only |
+| 2 | M2.5 x 5 pan head self-tapping screws | VEML7700 under the soil cap |
 | 2 | M2.5 x 16 pan head self-tapping screws | Probe cable clamp, from outside the back plate |
-| 1 | M3 x 12 pan head self-tapping screw | Soil cap |
+| 1 | M3 x 10 pan head self-tapping screw | Soil cap (x 12 would bottom out in the 9 mm pilot) |
+| 2 | Wall screws (head under 8 mm, shank under 4 mm, e.g. #6 pan head) and anchors | Keyholes, wall mounting only |
 | - | Thin foam or felt strip, about 45 x 5 mm, 1.5 mm thick | Probe cable clamp |
 | - | Hot glue | Seal the SHT31 wire hole in the pot floor |
 | - | Soldering iron tip or insert tool | Setting the heat-set inserts |
+| - | 3.2 mm (1/8 in) drill bit | Mounting holes in both protoboards: 4 each, 3.5 mm in from the corners (the board's own holes are about 1 mm) |
+
+The button comes with its own nut. Screw lengths were checked against the
+model's stack-ups: plate or board thickness plus pilot depth (Fusion values,
+2026-12-16).
 
 A small M2/M2.5/M3 self-tapping assortment covers everything but the inserts.
 
