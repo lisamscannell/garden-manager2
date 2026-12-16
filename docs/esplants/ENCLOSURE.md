@@ -7,15 +7,15 @@ before the interfaces are frozen.
 
 ## What it has to do
 
-- Hold the ESP32 DevKit, the 16-channel mux, a socket board for 16 probes, the
+- Hold the ESP32 DevKit, the 16-channel mux, a header board for 16 probes, the
   0.96" OLED, the wake button and the two air sensors.
 - Work **on a shelf or on a wall**, with the same printed shell.
 - Let probes plug in and out, so a plant can move channels. The ordered parts
   are 3-pin servo extension leads (2.54 mm female plug), so the hub side is
-  2.54 mm male header pins. Servo plugs don't latch, so the case needs a
-  retention bar or lip that holds them in.
-- Keep the temp/RH sensor out of the ESP32's warm air (a vented side pod,
-  walled off from the electronics bay).
+  2.54 mm male header pins. Servo plugs don't latch, so a cable clamp below
+  them takes any tug.
+- Keep the temp/RH sensor out of the ESP32's warm air (the louvered saucer,
+  walled off from the electronics bay by the pot floor).
 - Give the light sensor a clear view up.
 - FDM print in PLA or PETG on a 0.4 mm nozzle, without supports where possible.
 
@@ -23,13 +23,14 @@ before the interfaces are frozen.
 
 A terracotta-style flowerpot cut in half through its axis, standing in a
 saucer whose wall is a stack of sloped louver blades, like a weather-station
-screen. Four printed parts, all screwed to the back plate:
+screen. Five printed parts; pot, saucer and soil cap screw to the back plate:
 
 | Part | Prints | Holds |
 |---|---|---|
-| Pot | upright, no supports (cone flares 6 deg; the rim collar is 45 deg) | ESP32, mux, protoboard, OLED behind the rim window |
+| Pot | upright, no supports (cone flares 6 deg; the rim collar is 45 deg) | Main board with the ESP32, header board with the mux, OLED behind a window just under the rim |
 | Saucer | upright, blades slope down and out at about 45 deg | SHT31 in moving air, below the ESP32 so its heat rises away |
-| Soil cap | flat | VEML7700 under the light window, wake button |
+| Soil cap | top face down | VEML7700 under the light window, wake button |
+| Cable clamp | flat | Pinches the probe cables in the channel |
 | Back plate | flat | Two keyholes for the wall; spine the others screw to |
 
 - The pot floor separates the electronics bay from the saucer, so the SHT31
@@ -112,13 +113,13 @@ plate's screws stay put. Screenshot: `hardware/enclosure/pass6_cap_screws_top.pn
 | Part (as ordered) | Size (mm) | Notes |
 |---|---|---|
 | ESP32 DevKit, 38-pin (already owned) | 55 x 28 *est.* | Boards vary (51.5 to 55 long; 25.4 or 28 wide). USB end at the bottom |
-| DORHEA CD74HC4067 breakout | 40.6 x 17.8 *est.* | Common SparkFun-style board |
-| Probe header block, 3 x 16 male pins | 41 x 7.6, pins 8.5 tall | One opening in the bottom wall |
-| YXQ servo extension plug (female) | about 8 x 2.5 x 14 *est.* | No latch: needs a retention bar |
-| ELEGOO 0.96" SSD1306 (white) | 27 x 27 *est.* | Visible glass about 22 x 11, off-center toward the pin header |
-| BTFO VEML7700 breakout | about 15 x 12 *est.* | Under the top light window |
-| Teyleten SHT31-D breakout | about 14 x 11 *est.* | In the vented side pod |
-| Double-sided protoboard | 70 x 90 (build sheet) | Cut down to what the layout needs |
+| DORHEA CD74HC4067 breakout | 40.6 x 17.8 (confirmed) | On the header board |
+| Probe header block, 3 x 16 male pins | 41 x 7.6, pins 8.5 tall | Under the header board, through the pot floor slot |
+| YXQ servo extension plug (female) | about 8 x 2.5 x 14 *est.* | No latch: the cable clamp takes tugs |
+| ELEGOO 0.96" SSD1306 (white) | 27.3 x 27.8 (confirmed) | See the OLED section |
+| BTFO VEML7700 breakout | about 16.3 x 16.6 (photo) | Under the light window |
+| Teyleten SHT31-D breakout | about 12.5 x 11.2 (photo) | In the louvered saucer |
+| Double-sided protoboard | 70 x 90 (build sheet) | Cut into a 60 x 70 main board and a 58 x 20 header board |
 | Wake button | panel mount, 11.2 mm thread | Owned; 11.6 mm hole in the soil cap |
 | 100 uF electrolytic | 6.3 dia x 11 *est.* | Lies flat on the board |
 
@@ -184,10 +185,10 @@ The ones that set the overall shape:
 | `wall` | 2.0 | Five perimeters at 0.4 mm |
 | `r_bot`, `r_top` | 38, 48 | Pot radius at floor and under the rim |
 | `body_h` | 96 | Pot body height |
-| `rim_h`, `rim_out` | 22, 4 | Rim band (OLED window) and how far it stands proud |
+| `rim_h`, `rim_out` | 22, 4 | Rim band and how far it stands proud |
 | `saucer_h`, `saucer_r` | 20, 46 | Sensor pod |
 | `blade_n`, `blade_depth`, `blade_drop` | 3, 4, 4 | Louver count, depth and slope (45 deg) |
-| `cable_w`, `cable_d` | 46, 12 | Cable channel at the back of the saucer |
+| `cable_w`, `cable_d` | 46, 14 | Cable channel at the back of the saucer |
 
 Overall: 104 wide, 138 tall, 52 deep plus the 4 mm back plate.
 
@@ -283,5 +284,13 @@ pass 7 (button stand-ins); screenshots `hardware/enclosure/pass*_*.png`.
 
 ## Still open
 
-1. Where the OLED's glass and viewing area sit on its board.
-2. Section and fit checks (Validation Checklist) once mounts exist.
+1. Where the OLED's glass and viewing area sit on its board (`oled_glass_dy`,
+   `oled_va_dy`; the window may sit slightly off until set).
+2. The button's solder lugs plus wire below its threaded body: assumed 6 mm;
+   more than about 9 mm reaches the main board's top edge.
+3. The heat-set inserts' recommended hole size, once bought (`insert_hole_d`,
+   now 4.0 mm).
+4. A tolerance coupon before the long prints (insert hole, pilots, button
+   hole, 0.3 mm clearance).
+5. The fusion-modeling skill's Validation Checklist was not run as a formal
+   pass; the checks done are listed under Status.
