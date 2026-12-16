@@ -1,0 +1,282 @@
+# Hub Enclosure: Design Brief
+
+The brief for modeling the ESPlants hub's case in Fusion, with the
+`fusion-modeling` skill from `Code/fusion-modeling-agent`. Dimensions marked
+*est.* come from typical part datasheets and must be measured on the real parts
+before the interfaces are frozen.
+
+## What it has to do
+
+- Hold the ESP32 DevKit, the 16-channel mux, a socket board for 16 probes, the
+  0.96" OLED, the wake button and the two air sensors.
+- Work **on a shelf or on a wall**, with the same printed shell.
+- Let probes plug in and out, so a plant can move channels. The ordered parts
+  are 3-pin servo extension leads (2.54 mm female plug), so the hub side is
+  2.54 mm male header pins. Servo plugs don't latch, so the case needs a
+  retention bar or lip that holds them in.
+- Keep the temp/RH sensor out of the ESP32's warm air (a vented side pod,
+  walled off from the electronics bay).
+- Give the light sensor a clear view up.
+- FDM print in PLA or PETG on a 0.4 mm nozzle, without supports where possible.
+
+## Layout: half pot on a louvered saucer (chosen 2026-12-15)
+
+A terracotta-style flowerpot cut in half through its axis, standing in a
+saucer whose wall is a stack of sloped louver blades, like a weather-station
+screen. Four printed parts, all screwed to the back plate:
+
+| Part | Prints | Holds |
+|---|---|---|
+| Pot | upright, no supports (cone flares 6 deg; the rim collar is 45 deg) | ESP32, mux, protoboard, OLED behind the rim window |
+| Saucer | upright, blades slope down and out at about 45 deg | SHT31 in moving air, below the ESP32 so its heat rises away |
+| Soil cap | flat | VEML7700 under the light window, wake button |
+| Back plate | flat | Two keyholes for the wall; spine the others screw to |
+
+- The pot floor separates the electronics bay from the saucer, so the SHT31
+  sees room air, not ESP32 air.
+- Probe plugs and the USB lead go down through a walled channel at the back of
+  the saucer, so every cable exits the bottom: wall or shelf.
+- On a shelf it stands on the saucer; there is no separate stand.
+- The ESP32 antenna end points up into the rim, away from the probe wiring.
+
+The model is built by `hardware/enclosure/build_enclosure.py`, run through
+Fusion's MCP server (`fusion_mcp_execute`, `featureType: script`). Every size
+in it is a named user parameter, so the shape is changed in Fusion's Change
+Parameters dialog, not by editing the script.
+
+## Probe header board (decided 2026-12-15)
+
+Only straight parts were bought: male headers on the hub, plain female servo
+plugs on the cables. So the headers live on a separate small protoboard lying
+flat just above the pot floor, long pins pointing down. The plugs push up onto
+them through the floor slot, and the cables hang straight down the saucer's
+cable channel with no bends inside the pot.
+
+- **Header board:** 58 x 20 mm, cut from what's left of the 70 x 90 board after
+  the main board (60 x 70). Underside 30 mm above the saucer's foot (8 mm over
+  the pot floor), on four posts with M3 self-tapping screws.
+- **Headers:** RC-receiver style, a 3 x 16 block (41 x 7.6 mm): each channel a
+  column of signal, 3V3, GND; the 3V3 and GND rows are bus lines.
+- **Mux on the header board**, on its female sockets on the top side, its
+  C0-C15 row over the signal row. The 16 probe signals never leave this board;
+  7 wires go up to the main board (SIG, S0 to S3, 3V3, GND; EN tied to GND
+  here). The Plant Hub Build Sheet was updated to match (2026-12-16).
+- **Main board** now carries the ESP32, the two capacitors and the I2C
+  junction: 60 x 70 mm, bottom edge 48 mm up, on 14 mm standoffs so the ESP32
+  sits forward and its USB plug drops in front of the header board.
+- **USB cable:** a 13 mm wide passage reaches forward from the cable channel
+  (through the pot floor and the saucer) under the USB plug; the cable joins
+  the probe cables in the channel.
+- **Exit:** cables leave through the bottom of the channel on a wall, or out
+  a 46 x 6 mm notch in the back plate when it stands on a shelf.
+- The SHT31 moved left (x -18) to clear the USB passage; its wire hole is
+  beside it.
+
+Reference boxes for every board, plug and sensor are in the model as a
+separate component, "Electronics (reference)" (not printed). With them, Fusion
+finds no overlaps. Tightest gaps: mux to header-board posts 1.6 mm, probe plugs
+to the slot and channel walls 2.2 mm, USB plug to the header board 3.2 mm,
+main board to the mux 3.9 mm.
+
+## Probe cable clamp (2026-12-16)
+
+The servo plugs don't latch, so tugs on the cables are stopped below them:
+
+- The 16 flat cables hang in one row down the cable channel (now 14 mm deep).
+- A 40 mm rib on the inside of the back plate sits behind the row, 7 to
+  12.5 mm above the foot.
+- A separate printed bar (45 x 5.5 x 4.2 mm) with a 1 mm foam or felt strip on
+  its back face sits in front of the row.
+- Two M2.5 x 16 self-tapping screws, driven from outside the back plate just
+  beside the cable row, pull the bar back and pinch the cables.
+- The shelf exit notch in the back plate is now 6 mm tall, below the clamp.
+- Changing a probe: loosen the two screws from behind, swap it from below,
+  tighten.
+
+Checked in Fusion: cables touch the rib and sit 1 mm (the foam) from the bar,
+the bar clears the channel walls by 0.3 mm and the plugs by 1 mm, and nothing
+solid lies on either screw path.
+
+## Soil cap screw (2026-12-16)
+
+One M3 x 12 pan head self-tapping screw holds the soil cap: down through a
+counterbored hole on the center line, 4 mm from the back, into an 8 x 8 x
+10 mm block on the back plate's inner face. A square block rather than a round
+boss so it prints cleanly with the back plate lying flat. The light window and
+button sit either side of it; the block is 11.5 mm from the VEML7700 board and
+12.9 mm from the button nut. The cap comes off with this one screw; the back
+plate's screws stay put. Screenshot: `hardware/enclosure/pass6_cap_screws_top.png`.
+
+## Interfaces (measure before freezing)
+
+| Part (as ordered) | Size (mm) | Notes |
+|---|---|---|
+| ESP32 DevKit, 38-pin (already owned) | 55 x 28 *est.* | Boards vary (51.5 to 55 long; 25.4 or 28 wide). USB end at the bottom |
+| DORHEA CD74HC4067 breakout | 40.6 x 17.8 *est.* | Common SparkFun-style board |
+| Probe header block, 3 x 16 male pins | 41 x 7.6, pins 8.5 tall | One opening in the bottom wall |
+| YXQ servo extension plug (female) | about 8 x 2.5 x 14 *est.* | No latch: needs a retention bar |
+| ELEGOO 0.96" SSD1306 (white) | 27 x 27 *est.* | Visible glass about 22 x 11, off-center toward the pin header |
+| BTFO VEML7700 breakout | about 15 x 12 *est.* | Under the top light window |
+| Teyleten SHT31-D breakout | about 14 x 11 *est.* | In the vented side pod |
+| Double-sided protoboard | 70 x 90 (build sheet) | Cut down to what the layout needs |
+| Wake button | panel mount, 11.2 mm thread | Owned; 11.6 mm hole in the soil cap |
+| 100 uF electrolytic | 6.3 dia x 11 *est.* | Lies flat on the board |
+
+## Breakout boards, from a photo (2026-12-15; hole spacings rounded to 35 and 11 mm)
+
+Scaled from a top-down photo using the mux (40.6 x 17.8, confirmed) and the
+2.54 mm pin pitch; expect about +/-0.3 mm. Positions are hole or chip centers,
+measured from the board edges with the pins as shown in the photo.
+
+| Board | Outline | Holes | Sensor / notes |
+|---|---|---|---|
+| CD74HC4067 mux (blue, "V599") | 40.6 x 17.8 | Two, about 3 mm, on the 8-pin (right) side: 2.5 from the right edge, 2.5 from top and bottom, 35 apart | C0 to C15 down the left edge; SIG, S3 to S0, EN, VCC, GND on the right |
+| SHT31-D (purple) | about 12.5 x 11.2 | One, about 2.2 mm (M2): 3.0 from the right edge, 2.9 from the top | Pins VIN, GND, SCL, SDA down the left edge; sensor about 7.6 from the left, 8.0 from the top; two extra pads lower right |
+| VEML7700 (blue, Adafruit-style) | about 16.3 x 16.6 | Two, about 2.5 mm, on the left edge: 2.1 from the left, 2.2 from top and bottom, 11 apart | Pins SDA, SCL, GND, 3Vo, VIN down the right edge; sensor window about 8.7 from the left, 7.4 from the top |
+
+## OLED
+
+Board confirmed: 27.3 x 27.8, four M2 holes (about 2.0 mm) 2 mm in from each
+edge, 23.3 x 23.8 apart. Not yet measured: where the glass and viewing area sit
+on the board. The model assumes the standard 0.96 in panel (glass 26.7 x 19.26
+x 1.26, viewing area 23.74 x 12.86) centered between the hole rows, which is
+the only place a 19.26 mm glass fits between holes 23.8 mm apart.
+
+Mounting: the OLED sits behind a bevelled window in the pot body, just under
+the collar (a 27.8 mm board does not fit in the 22 mm rim under the soil cap).
+A flat pad inside the wall carries a glass pocket (0.2 mm side clearance, 1 mm
+up and down so the screws, not the glass, set the position) and four M2 pilot
+holes, 3 mm deep, at the board's holes: M2 x 5 self-tapping screws through the
+board. Skin left in front of the pilots: 1.4 mm (lower pair), 3.9 mm (upper).
+Once measured, `oled_glass_dy` moves the glass pocket and window relative to
+the board.
+
+## Button
+
+A panel-mount momentary push button (11.2 mm thread, threaded body 16.5 mm
+deep, both measured) through an 11.6 mm hole in the soil cap. It sits 25 mm
+right of center and 25 mm from the back, not on the center line: there, its
+solder lugs and wires would land on the OLED's board and header pins, which
+sit right below the front of the cap (the threaded body alone cleared the OLED
+board by only 4.6 mm). A flexure button in the cap was modeled first and
+dropped for this.
+
+Stand-ins for the nut (16 mm across, typical), the threaded body and 6 mm of
+solder lugs and wire bends (assumed) are in "Electronics (reference)". At the
+new position nothing collides; closest gaps: lugs to the main board 3.8 mm,
+body to the back plate 5.5 mm, lugs to the OLED board 9 mm, nut to the
+VEML7700 board 9.4 mm.
+
+The light window mirrors the button: 25 mm left of center, 25 mm from the
+back (`light_x` and `light_z` are tied to the button's parameters, so moving
+the button moves both). The VEML7700 board is turned so its screw-hole edge
+faces the center line; its closest gap is 1.95 mm to the rim wall, 9.6 mm to
+the back plate. The top of the cap now reads: one screw at the back center,
+light window on the left, button on the right.
+
+## Driving parameters
+
+The full list with comments is at the top of `build_enclosure.py` (`PARAMS`).
+The ones that set the overall shape:
+
+| Name | Value | Why |
+|---|---|---|
+| `wall` | 2.0 | Five perimeters at 0.4 mm |
+| `r_bot`, `r_top` | 38, 48 | Pot radius at floor and under the rim |
+| `body_h` | 96 | Pot body height |
+| `rim_h`, `rim_out` | 22, 4 | Rim band (OLED window) and how far it stands proud |
+| `saucer_h`, `saucer_r` | 20, 46 | Sensor pod |
+| `blade_n`, `blade_depth`, `blade_drop` | 3, 4, 4 | Louver count, depth and slope (45 deg) |
+| `cable_w`, `cable_d` | 46, 12 | Cable channel at the back of the saucer |
+
+Overall: 104 wide, 138 tall, 52 deep plus the 4 mm back plate.
+
+## References (Autodesk Gallery assembly catalog, starter shortlist)
+
+Searched the starter shortlist in `fusion-modeling-agent/catalog/` only (it
+covers reviewed picks from batches 00 to 10, not the full dataset). Personal,
+non-commercial use, which the dataset terms allow.
+
+| Batch | Assembly | What to study |
+|---|---|---|
+| 10 | `146064_10008f08` | Small PCB module: base, lid, Micro-USB opening, threaded insert |
+| 10 | `141283_c0a94fab` | Vented case with separate base and lid (vent slots for the pod) |
+| 05 | `66580_8e306edc` | Two-piece enclosure with a USB opening |
+
+## Hardware not in the original shopping list
+
+The build sheet only lists "M2.5 or M3 screws and standoffs". The enclosure
+needs:
+
+| Qty | Part | Where |
+|---|---|---|
+| 6 | M3 heat-set inserts (for a 4.0 mm hole, about 5 to 6 mm long) | 4 in the pot, 2 in the saucer |
+| 6 | M3 x 8 button or pan head screws | Back plate into the inserts (heads sit in 1.8 mm counterbores) |
+| 4 | M3 x 8 pan head self-tapping (or machine) screws | Protoboard onto the printed standoffs (2.5 mm pilots) |
+| 4 | M2 x 5 pan head self-tapping screws | OLED board into the pot wall |
+| 2 | M2.5 x 5 pan head self-tapping screws | VEML7700 under the soil cap |
+| 1 | M2 x 5 pan head self-tapping screw | SHT31 in the saucer |
+| 2 | Wall screws (head under 8 mm, shank under 4 mm, e.g. #6 pan head) and anchors | Keyholes, wall mounting only |
+| 2 | M2.5 x 16 pan head self-tapping screws | Probe cable clamp, from outside the back plate |
+| 1 | M3 x 12 pan head self-tapping screw | Soil cap |
+| - | Thin foam or felt strip, about 45 x 5 mm, 1.5 mm thick | Probe cable clamp |
+| - | Hot glue | Seal the SHT31 wire hole in the pot floor |
+| - | Soldering iron tip or insert tool | Setting the heat-set inserts |
+
+A small M2/M2.5/M3 self-tapping assortment covers everything but the inserts.
+
+## Status (2026-12-16): ready for test prints
+
+**Model.** `hardware/enclosure/build_enclosure.py` builds the whole design in a
+new Fusion document. It was rewritten so the model follows its parameters
+(Modify > Change Parameters): every sketch point is dimensioned from the sketch
+origin by an expression, and all 164 timeline features are healthy with every
+sketch fully constrained. Two limits, both noted in the script:
+- position dimensions keep their side of the center line or back plane, so a
+  parameter can't move a feature across it;
+- the VEML7700 board is turned for the side the light window is on when the
+  script runs; rerun it if the window moves to the other side.
+
+Parameter flex test, run in Fusion after the rewrite (each case applied, checked,
+restored): r_top 54 / body_h 86; r_bot 36 / rim_h 26 / blade_n 4 / post_n 7;
+wall 2.4 / saucer_h 24 / cable_d 15; button 20, 28 / oled_y 95 / keyhole_pitch
+36. Every case recomputes with no errors, each printed part stays one solid,
+and the back plate follows the pot's outline. The only collisions reported are
+real ones: the 58 mm header board no longer fits when the pot is narrowed
+(r_bot 36) or the wall thickened (2.4 mm).
+
+**Printability fixes** (all printed without supports in the orientations
+below): 45 deg wedges under the two rim insert bosses; the OLED pad's underside
+sloped 45 deg; the OLED window bevel raised from 30 to 45 deg so its top face
+doesn't sag; louver blades now 4 mm deep with a 4 mm drop (45 deg, was 7 deep
+with a 4 drop, about 30 deg).
+
+**Print files** in `hardware/enclosure/print/` (3MF, millimeters), already
+turned onto their print faces by `hardware/enclosure/orient_3mf.py`:
+
+| File | Prints | Size (mm) |
+|---|---|---|
+| `esplants_hub_pot.3mf` | upright on its floor | 104 x 52 x 118 tall |
+| `esplants_hub_saucer.3mf` | upright on its floor | 92 x 46 x 20 |
+| `esplants_hub_soil_cap.3mf` | top face down | 99.4 x 49.7 x 5 |
+| `esplants_hub_back_plate.3mf` | outer face down | 104 x 138 x 18 |
+| `esplants_hub_cable_clamp.3mf` | on its back face | 45.4 x 5.5 x 4.2 |
+
+To re-export after a change: run the build script in Fusion, export each
+printed component as 3MF into `print/`, then run `orient_3mf.py`.
+
+**Saved.** Fusion: "ESPlants Hub Enclosure" in Admin Project. Archive copy:
+`hardware/enclosure/esplants_hub_enclosure.f3d`.
+
+Worth doing before the big prints: a small coupon with the M3 insert hole,
+the M2 / M2.5 / M3 pilots, the 11.6 mm button hole and a 0.3 mm clearance slot,
+to tune those for your printer.
+
+History: pass 1 (shapes), pass 2 (structure), pass 3 (OLED, sensors, button),
+pass 4 (header board, USB passage), pass 5 (cable clamp), pass 6 (cap screw),
+pass 7 (button stand-ins); screenshots `hardware/enclosure/pass*_*.png`.
+
+## Still open
+
+1. Where the OLED's glass and viewing area sit on its board.
+2. Section and fit checks (Validation Checklist) once mounts exist.

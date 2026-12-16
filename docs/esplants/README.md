@@ -11,6 +11,7 @@ kept apart from her `.context/` until the hand-over (plan step 8).
 | `IDEAS.md` | Gaggiuino-style UI ideas (cycle graphs, VPD, diagnostics, live mode...) |
 | `DECISIONS.md` | ESPlants decision records (ESP-001...) |
 | `UI_ARCHITECTURE.md` | How the Houseplants UI is organized (draft) |
+| `ENCLOSURE.md` | Hub case design brief for Fusion (layout, interfaces, parameters) |
 
 ## Status
 
