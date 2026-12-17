@@ -656,7 +656,14 @@ def build_saucer(sau, v):
     sk = new_sketch(sau, xz, "Louver Post")
     rc = "(saucer_r - post_w / 2 - 0.5 mm)"
     cx, cz = "(%s * cos(6 deg))" % rc, "(%s * sin(6 deg))" % rc
-    rect(sk, ("%s - post_w / 2" % cx, None, "%s - post_w / 2" % cz), ("%s + post_w / 2" % cx, None, "%s + post_w / 2" % cz))
+    # a square turned 6 deg with the post, so its sides run radial and tangential
+    c6, s6 = "cos(6 deg)", "sin(6 deg)"
+    h = "(post_w / 2)"
+    corners = []
+    for a_, b_ in ((-1, -1), (1, -1), (1, 1), (-1, 1)):     # radial, tangential
+        corners.append(("%s + (%d) * %s * %s - (%d) * %s * %s" % (cx, a_, h, c6, b_, h, s6), None,
+                        "%s + (%d) * %s * %s + (%d) * %s * %s" % (cz, a_, h, s6, b_, h, c6)))
+    polyline(sk, corners)
     post = extrude(sau, [sk.profiles.item(0)], "saucer_h", JOIN, "Louver Post", [body])
     cp = sau.features.circularPatternFeatures
     ents = adsk.core.ObjectCollection.create()
@@ -754,8 +761,12 @@ def build_cap(cap, v):
 def build_back(back, v):
     xy = back.xYConstructionPlane
     sk = new_sketch(back, xy, "Back Outline")
-    yc1 = "(%s - rim_out)" % Y1
-    half = [("saucer_r", "0 mm"), ("saucer_r", "saucer_h"), ("r_bot", "saucer_h"), ("r_top", yc1), (RR, Y1), (RR, Y2)]
+    # the pot's rim collar is a chamfer measured along the sloped cone, so its lower
+    # corner sits rim_out up the cone's slant, not straight below the rim
+    cl = "((rim_out - 0.01 mm) / sqrt((r_top - r_bot) ^ 2 + body_h ^ 2))"
+    xc1 = "(r_top - %s * (r_top - r_bot))" % cl
+    yc1 = "(%s - %s * body_h)" % (Y1, cl)
+    half = [("saucer_r", "0 mm"), ("saucer_r", "saucer_h"), ("r_bot", "saucer_h"), (xc1, yc1), (RR, Y1), (RR, Y2)]
     pts = [(neg("saucer_r"), "0 mm")] + half + [(neg(x), y) for x, y in reversed(half)][:-1]
     polyline(sk, [(x, y, None) for x, y in pts])
     body = extrude(back, [sk.profiles.item(0)], "-back_t", NEW, "Back Plate").bodies.item(0)

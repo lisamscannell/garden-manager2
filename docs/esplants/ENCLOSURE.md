@@ -363,7 +363,10 @@ mount) and pass 9; `build_enclosure.py` and the 3MF files are current.
 History: pass 1 (shapes), pass 2 (structure), pass 3 (OLED, sensors, button),
 pass 4 (header board, USB passage), pass 5 (cable clamp), pass 6 (cap screw),
 pass 7 (button stand-ins), pass 8 (OLED mount from the test frame), pass 9
-(boss fills, inserts instead of self-tapping screws, OLED 5 mm lower); screenshots `hardware/enclosure/pass*_*.png`.
+(boss fills, inserts instead of self-tapping screws, OLED 5 mm lower), pass 10
+(back plate outline follows the pot's rim collar exactly, where it stuck out
+up to 0.4 mm before; louver posts turned square to the rim, they were 6 deg
+off); screenshots `hardware/enclosure/pass*_*.png`.
 
 ## Tolerance coupon (2026-12-16, updated 2026-12-17 for inserts)
 
