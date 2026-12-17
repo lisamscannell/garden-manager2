@@ -152,6 +152,65 @@ board. Skin left in front of the pilots: 1.4 mm (lower pair), 3.9 mm (upper).
 Once measured, `oled_glass_dy` moves the glass pocket and window relative to
 the board.
 
+**The display arrived and does not fit this pocket (2026-12-17).** The glass
+can't sit in a closed pocket: the ribbon cable and the header pins sit just
+above and below it. The mount is being reworked on a separate test part first.
+
+### OLED test frame (2026-12-17)
+
+`hardware/enclosure/build_oled_frame.py` builds a 31.9 x 32.4 mm frame (5.1 mm deep in its first version)
+that holds only the display, so the mount can be printed and adjusted in a few
+minutes. Print file: `print/esplants_hub_oled_frame.3mf`, front face down, no
+supports. The layout follows a 1.3 in frame found online
+(`Ssd1306 1.3 Frame.stl`), resized to this board and its confirmed hole
+layout:
+
+- 1 mm front plate with the window (viewing area + 0.4 mm per side);
+- behind it, one 1.5 mm deep recess shaped like a plus sign: a band the full
+  width of the board pocket for the glass (glass height + 0.5 mm per side),
+  and a 14 mm slot from that band to the top and bottom edges for the ribbon
+  and the pins;
+- measured on the real display (2026-12-17): the top of the glass is 4 mm
+  below the board's top (pin) edge (`glass_top_gap`). With the standard
+  19.26 mm glass, its center sits 0.27 mm above the board center, so the glass
+  band and window are shifted up by that much (`glass_dy` is derived from the
+  gap). If the glass is the standard height, the gap below it is 4.54 mm;
+  measuring that would confirm `glass_h`;
+- first test print (2026-12-17): the glass and board fit; the window was
+  moved up 2 mm to line up with the lit area (`va_dy` = 2 mm: the viewing area
+  sits 2 mm above the glass center, the usual offset away from the ribbon end);
+- second variant (2026-12-17): side walls cut down to the pads
+  (`OPEN_SIDES` in the script, the "Open Sides (test)" feature in Fusion), so
+  you can see from the side whether the board rests on its pads. The print is
+  now 2.5 mm thick; suppress that feature to get the walls back;
+- third variant (2026-12-17): pads 1 mm taller (`relief_depth` 1.5 to 2.5 mm),
+  which also deepens the glass band and slots, since all three are one cut.
+  With open sides the print is 3.5 mm thick; 3.5 mm in front of the board also
+  gives an M2 x 4 screw 1.1 mm of spare depth;
+- fourth variant (2026-12-17): at 2.5 mm the glass sat back from the plate,
+  so `relief_depth` is 2 mm (a little under the glass stack, so the glass
+  touches the plate and the screws close a small gap at the pads). The pin
+  slot (top) is cut 0.5 mm further into the plate (`pin_slot_extra`), leaving
+  0.5 mm of plate there. 3.0 mm thick with open sides;
+- fifth variant (2026-12-17): `relief_depth` 1.8 mm, 2.8 mm thick with open
+  sides;
+- **settled (2026-12-17): `relief_depth` 1.8 mm fits; walls back on
+  (`OPEN_SIDES = False`). The print is 31.9 x 32.4 x 5.4 mm.** Settled values:
+  `glass_top_gap` 4, `va_dy` 2, `relief_depth` 1.8, `pin_slot_extra` 0.5,
+  `slot_w` 14, `glass_slack` 0.5 (all mm);
+- the four corners left standing (7.0 x 3.8 mm at the top, 7.0 x 4.35 mm at
+  the bottom) are the pads the board rests
+  on, with 1.6 mm M2 pilots through them at the board's holes. The pads and
+  plate were 2.5 mm thick together in the first version, so an M2 x 4 screw
+  (2.4 mm past the board) just fit without poking out the front;
+- the reference's clip lips are left out: the screws hold the board.
+
+Every size is a user parameter (Modify > Change Parameters): `relief_depth`
+(how far the glass, ribbon and pins can stand proud of the board), `slot_w`,
+`glass_slack`, `glass_top_gap`, `glass_h` and `va_dy` (where the glass and viewing area sit),
+`win_margin`, `pcb_clear`. Screenshots: `hardware/enclosure/oled_frame_*.png`.
+Once it fits, the same layout replaces the pad and glass pocket in the pot.
+
 ## Button
 
 A panel-mount momentary push button (11.2 mm thread, threaded body 16.5 mm
@@ -267,6 +326,7 @@ turned onto their print faces by `hardware/enclosure/orient_3mf.py`:
 | `esplants_hub_soil_cap.3mf` | top face down | 99.4 x 49.7 x 5 |
 | `esplants_hub_back_plate.3mf` | outer face down | 104 x 138 x 18 |
 | `esplants_hub_cable_clamp.3mf` | on its back face | 45.4 x 5.5 x 4.2 |
+| `esplants_hub_oled_frame.3mf` | front face down (OLED test frame, not part of the enclosure) | 31.9 x 32.4 x 5.4 |
 
 To re-export after a change: run the build script in Fusion, export each
 printed component as 3MF into `print/`, then run `orient_3mf.py`.
@@ -306,8 +366,8 @@ Parameters in the saved Fusion model), rebuild, re-export, and run
 
 ## Still open
 
-1. Where the OLED's glass and viewing area sit on its board (`oled_glass_dy`,
-   `oled_va_dy`; the window may sit slightly off until set).
+1. Carry the settled OLED test frame layout (see "OLED test frame") into the
+   pot, replacing its OLED pad and glass pocket, then re-export the pot.
 2. The button's solder lugs plus wire below its threaded body: assumed 6 mm;
    more than about 9 mm reaches the main board's top edge.
 3. The heat-set inserts' recommended hole size, once bought (`insert_hole_d`,

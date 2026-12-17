@@ -24,6 +24,7 @@ PARTS = {
     "esplants_hub_soil_cap.3mf": TOP_DOWN,
     "esplants_hub_back_plate.3mf": FLAT,
     "esplants_hub_cable_clamp.3mf": FLAT,
+    "esplants_hub_oled_frame.3mf": FLAT,        # OLED test frame: front face down
 }
 
 VERTEX = re.compile(r'<vertex x="([^"]+)" y="([^"]+)" z="([^"]+)"\s*/>')
