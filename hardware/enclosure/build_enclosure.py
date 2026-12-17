@@ -62,8 +62,8 @@ PARAMS = [
     ("keyhole_pitch", "30 mm", "Distance between the two keyholes"),
     ("keyhole_drop", "30 mm", "Keyhole head centers below the rim top"),
     # ---- structure ----
-    ("insert_hole_d", "4.0 mm", "M3 heat-set insert hole (check the insert's datasheet)"),
-    ("insert_depth", "6 mm", "Insert hole depth"),
+    ("insert_hole_d", "4.0 mm", "M3 heat-set insert hole (Kadrick M3 x 5: 4.5 at the top, 3.9 at the bottom)"),
+    ("insert_depth", "6 mm", "Insert hole depth in the pot and saucer bosses (M3 x 5 insert, M3 x 8 screw)"),
     ("boss_d", "8 mm", "Insert boss diameter"),
     ("boss_len", "8 mm", "Boss length from the back plane"),
     ("screw_clear_d", "3.4 mm", "M3 clearance hole"),
@@ -75,9 +75,8 @@ PARAMS = [
     ("board_h", "70 mm", "Main protoboard height"),
     ("board_y0", "48 mm", "Main protoboard bottom edge: clears the header board and mux"),
     ("board_hole_inset", "3.5 mm", "Protoboard corner hole from each edge"),
-    ("standoff_d", "6 mm", "Board standoff diameter"),
+    ("standoff_d", "8 mm", "Board standoff diameter: 1.75 mm of wall around an M3 insert"),
     ("standoff_h", "14 mm", "Main board standoffs: put the ESP32 USB plug in front of the header board"),
-    ("standoff_pilot_d", "2.5 mm", "Pilot for an M3 self-tapping screw"),
     # ---- OLED: layout from the test frame (build_oled_frame.py), settled by test prints ----
     ("oled_glass_w", "26.7 mm", "OLED glass width (common 0.96 in panel)"),
     ("oled_glass_h", "19.26 mm", "OLED glass height (standard panel; not measured)"),
@@ -85,7 +84,7 @@ PARAMS = [
     ("oled_va_w", "23.74 mm", "OLED viewing area width"),
     ("oled_va_h", "12.86 mm", "OLED viewing area height"),
     ("oled_va_dy", "2 mm", "Viewing area center above the glass center (test frame)"),
-    ("oled_y", "100 mm", "OLED glass center height above the saucer's foot"),
+    ("oled_y", "95 mm", "OLED glass center height above the saucer's foot"),
     ("oled_pcb_w", "27.3 mm", "OLED board width (confirmed)"),
     ("oled_pcb_h", "27.8 mm", "OLED board height (confirmed)"),
     ("oled_hole_px", "23.3 mm", "OLED hole spacing across (confirmed)"),
@@ -96,7 +95,7 @@ PARAMS = [
     ("oled_slot_w", "14 mm", "Ribbon (bottom) and pin (top) slot width"),
     ("oled_pin_slot_extra", "0.5 mm", "Pin slot cut this much deeper than the glass band"),
     ("oled_win_margin", "0.4 mm", "Window margin around the viewing area, per side"),
-    ("oled_screw_depth", "3 mm", "M2 pilot depth into the pad (M2 x 5 screws through the 1.6 mm board)"),
+    ("oled_screw_depth", "3 mm", "M2 pilot depth into the pad (M2 x 4 screws through the 1.6 mm board)"),
     ("oled_face_z", "40.5 mm", "OLED glass front face distance from the back"),
     ("oled_win_taper", "45 deg", "Window bevel; 45 deg so the window's top face prints without sagging"),
     # ---- sensors ----
@@ -104,11 +103,10 @@ PARAMS = [
     ("veml_hole_x", "6.6 mm", "VEML7700: sensor to hole column (8.7 - 2.1 from the photo)"),
     ("veml_hole_y0", "5.2 mm", "VEML7700: sensor to first hole, across the board"),
     ("veml_post_h", "2 mm", "VEML7700 posts under the cap"),
-    ("m25_pilot_d", "2.0 mm", "Pilot for an M2.5 self-tapping screw"),
     ("sht_x", "-18 mm", "SHT31 board center, left/right (clear of the USB passage)"),
     ("sht_z", "24 mm", "SHT31 board center from the back"),
     ("sht_post_h", "8 mm", "SHT31 post height above the saucer floor"),
-    ("m2_pilot_d", "1.6 mm", "Pilot for an M2 self-tapping screw"),
+    ("m2_pilot_d", "1.6 mm", "Pilot for an M2 machine screw cutting its own thread in the plastic"),
     ("sht_wire_d", "5 mm", "Wire hole in the pot floor for the SHT31 (seal with hot glue)"),
     ("sht_wire_x", "-11.5 mm", "SHT31 wire hole, left/right"),
     ("sht_wire_z", "30 mm", "SHT31 wire hole from the back"),
@@ -117,12 +115,11 @@ PARAMS = [
     ("hdr_board_d", "20 mm", "Header board depth (back to front)"),
     ("hdr_board_y", "30 mm", "Header board underside height above the saucer's foot"),
     ("hdr_board_z0", "0.5 mm", "Header board back edge from the back plate"),
-    ("hdr_post_d", "6 mm", "Header board posts"),
+    ("hdr_post_d", "8 mm", "Header board posts: 1.75 mm of wall around an M3 insert"),
     ("hdr_post_back_x", "26 mm", "Back posts, left/right of center (outside the floor slot)"),
     ("hdr_post_back_z", "4 mm", "Back posts from the back plate"),
     ("hdr_post_front_x", "20 mm", "Front posts, left/right of center"),
     ("hdr_post_front_z", "17.5 mm", "Front posts from the back plate (clear of the floor slot)"),
-    ("m3_pilot_d", "2.5 mm", "Pilot for an M3 self-tapping screw"),
     ("usb_w", "13 mm", "USB plug passage width (micro-USB plug about 11)"),
     ("usb_z1", "32 mm", "USB passage front edge from the back"),
     ("exit_h", "6 mm", "Cable exit notch in the back plate (shelf use: cables leave backwards, under the clamp)"),
@@ -134,9 +131,9 @@ PARAMS = [
     ("clamp_gap", "0.3 mm", "Clamp bar clearance to the channel walls"),
     ("clamp_rib_w", "40 mm", "Rib width: the cable row is 41 mm on 2.54 pitch minus one cable gap"),
     ("clamp_screw_x", "21.6 mm", "Clamp screws, left/right of center (beside the cable row)"),
-    ("m25_clear_d", "2.9 mm", "M2.5 clearance hole"),
-    ("m25_cbore_d", "5 mm", "M2.5 pan head counterbore"),
-    ("m25_cbore_depth", "1.5 mm", "M2.5 counterbore depth"),
+    ("m2_clear_d", "2.4 mm", "M2 clearance hole"),
+    ("m2_cbore_d", "4.5 mm", "M2 button head counterbore (head 3.5)"),
+    ("m2_cbore_depth", "1.5 mm", "M2 counterbore depth"),
     # ---- soil cap screw ----
     ("cap_screw_x", "0 mm", "Cap screw, left/right (centered)"),
     ("cap_screw_z", "4 mm", "Cap screw from the back"),
@@ -532,16 +529,38 @@ def build_pot(pot, v):
     for x, y in pts:
         circle(sk, (x, y, None), "boss_d")
     extrude(pot, all_profiles(sk), "boss_len", JOIN, "Pot Bosses", [body])
-    # 45 deg wedges under the two rim bosses (they hang off the wall when printed upright):
-    # tangent to the boss at 45 deg below its center, running down to the wall
-    sk = new_sketch(pot, xy, "Rim Boss Wedges")
-    for s in ("", "-"):
-        tx = "%s(%s - 0.7071 * boss_d / 2)" % (s, bx_top)
-        ty = "(%s - 0.7071 * boss_d / 2)" % TOP_BOSS_Y
-        wx = "%s(%s - wall + 0.5 mm)" % (s, RR)
-        wy = "(%s - 1.7071 * boss_d / 2)" % ty
-        polyline(sk, [(tx, ty, None), (wx, ty, None), (wx, wy, None)])
-    extrude(pot, all_profiles(sk), "boss_len", JOIN, "Rim Boss Wedges", [body])
+    # fill between each boss and the wall, so no pockets are left where the round
+    # boss meets the sloped wall: drawn past the outside, then clipped to the pot's
+    # outer shape. Rim bosses: top flat, underside 45 deg from the boss's inner
+    # tangent point (they hang off the wall when printed upright). Floor bosses:
+    # from the floor up to the boss's top.
+    big = "(%s + 5 mm)" % RR
+    ty = "(%s - 0.7071 * boss_d / 2)" % TOP_BOSS_Y
+    tx = "(%s - 0.7071 * boss_d / 2)" % bx_top
+    sk = new_sketch(pot, xy, "Boss Fills")
+    for s in (lambda e: e, neg):
+        polyline(sk, [(s(bx_top), "%s + boss_d / 2" % TOP_BOSS_Y, None), (s(big), "%s + boss_d / 2" % TOP_BOSS_Y, None),
+                      (s(big), "%s - (%s - %s)" % (ty, big, tx), None), (s(tx), ty, None)])
+        # its inner-lower corner squared off too, so the boss doesn't meet the floor in a cusp
+        polyline(sk, [(s("%s - boss_d / 2" % bx_bot), "saucer_h", None), (s(big), "saucer_h", None),
+                      (s(big), "%s + boss_d / 2" % by_bot, None), (s(bx_bot), "%s + boss_d / 2" % by_bot, None),
+                      (s(bx_bot), by_bot, None), (s("%s - boss_d / 2" % bx_bot), by_bot, None)])
+    fill = extrude(pot, all_profiles(sk), "boss_len", NEW, "Boss Fills").bodies
+    tool = revolve(pot, pot.sketches.itemByName("Pot Profile").profiles.item(0), NEW, "Pot Outer Tool (boss fills)").bodies.item(0)
+    cb = pot.features.combineFeatures
+    tools = adsk.core.ObjectCollection.create()
+    tools.add(tool)
+    for i in range(fill.count):
+        ci = cb.createInput(fill.item(i), tools)
+        ci.operation = adsk.fusion.FeatureOperations.IntersectFeatureOperation
+        ci.isKeepToolBodies = i < fill.count - 1
+        cb.add(ci).name = "Clip Boss Fill"
+    tools = adsk.core.ObjectCollection.create()
+    for i in range(fill.count):
+        tools.add(fill.item(i))
+    ci = cb.createInput(body, tools)
+    ci.operation = JOIN
+    cb.add(ci).name = "Join Boss Fills"
     sk = new_sketch(pot, xy, "Pot Insert Holes")
     for x, y in pts:
         circle(sk, (x, y, None), "insert_hole_d")
@@ -562,10 +581,10 @@ def build_pot(pot, v):
     for x, z in hp:
         circle(sk, (x, None, z), "hdr_post_d")
     extrude(pot, all_profiles(sk), "hdr_board_y - saucer_h - wall", JOIN, "Header Board Posts", [body])
-    sk = new_sketch(pot, ftop, "Header Board Pilots")
+    sk = new_sketch(pot, ftop, "Header Board Insert Holes")
     for x, z in hp:
-        circle(sk, (x, None, z), "m3_pilot_d")
-    extrude(pot, all_profiles(sk), "hdr_board_y - saucer_h - wall", CUT, "Header Board Pilots", [body])
+        circle(sk, (x, None, z), "insert_hole_d")
+    extrude(pot, all_profiles(sk), "hdr_board_y - saucer_h - wall", CUT, "Header Board Insert Holes", [body])
 
     # OLED pad: a flat land inside the wall, its underside sloped 45 deg so it prints upright
     yz = pot.yZConstructionPlane
@@ -726,7 +745,7 @@ def build_cap(cap, v):
     extrude(cap, all_profiles(sk), "-veml_post_h", JOIN, "VEML Posts", [body])
     sk = new_sketch(cap, cpl, "VEML Pilots")
     for z in hz:
-        circle(sk, (hx, YCAP, z), "m25_pilot_d")
+        circle(sk, (hx, YCAP, z), "m2_pilot_d")
     extrude(cap, all_profiles(sk), "-(veml_post_h + 2 mm)", CUT, "VEML Pilots", [body], start_expr="2 mm")
 
 
@@ -776,7 +795,7 @@ def build_back(back, v):
     # main board standoffs
     sbx = "(board_w / 2 - board_hole_inset)"
     sby = ["board_y0 + board_hole_inset", "board_y0 + board_h - board_hole_inset"]
-    for nm, d, op in (("Board Standoffs", "standoff_d", JOIN), ("Standoff Pilots", "standoff_pilot_d", CUT)):
+    for nm, d, op in (("Board Standoffs", "standoff_d", JOIN), ("Standoff Insert Holes", "insert_hole_d", CUT)):
         sk = new_sketch(back, xy, nm)
         for x in (sbx, neg(sbx)):
             for y in sby:
@@ -788,12 +807,12 @@ def build_back(back, v):
     rect(sk, (neg("cable_w / 2"), "-1 mm", None), ("cable_w / 2", "exit_h", None))
     extrude(back, [sk.profiles.item(0)], "-(back_t + 1 mm)", CUT, "Cable Exit Notch", [body])
 
-    # probe cable clamp: rib behind the cables, two M2.5 screws from outside
+    # probe cable clamp: rib behind the cables, two M2 x 16 screws from outside
     box(back, neg("clamp_rib_w / 2"), "clamp_y0", "-0.01 mm", "clamp_rib_w / 2", "clamp_y1", "cable_d / 2 - cable_t / 2",
         JOIN, "Clamp Rib", [body])
     cym = "((clamp_y0 + clamp_y1) / 2)"
-    for nm, d, depth, start in (("Clamp Screw Holes", "m25_clear_d", "-(back_t + 1 mm)", None),
-                                ("Clamp Screw Counterbores", "m25_cbore_d", "m25_cbore_depth", "-back_t")):
+    for nm, d, depth, start in (("Clamp Screw Holes", "m2_clear_d", "-(back_t + 1 mm)", None),
+                                ("Clamp Screw Counterbores", "m2_cbore_d", "m2_cbore_depth", "-back_t")):
         sk = new_sketch(back, xy, nm)
         for x in ("clamp_screw_x", neg("clamp_screw_x")):
             circle(sk, (x, cym, None), d)
@@ -803,9 +822,9 @@ def build_back(back, v):
     box(back, "cap_screw_x - cap_block / 2", "%s - cap_block_h" % YCAP, "-0.01 mm", "cap_screw_x + cap_block / 2", YCAP, "cap_block",
         JOIN, "Cap Screw Block", [body])
     cu = plane_y(back, YCAP, "Cap Underside")
-    sk = new_sketch(back, cu, "Cap Screw Pilot")
-    circle(sk, ("cap_screw_x", YCAP, "cap_screw_z"), "m3_pilot_d")
-    extrude(back, [sk.profiles.item(0)], "-(cap_block_h - 1 mm)", CUT, "Cap Screw Pilot", [body])
+    sk = new_sketch(back, cu, "Cap Screw Insert Hole")
+    circle(sk, ("cap_screw_x", YCAP, "cap_screw_z"), "insert_hole_d")
+    extrude(back, [sk.profiles.item(0)], "-(cap_block_h - 1 mm)", CUT, "Cap Screw Insert Hole", [body])
 
 
 # ---------------------------------------------------------------- cable clamp bar
@@ -817,7 +836,7 @@ def build_clamp(clamp):
     pl = plane_z(clamp, "%s - 0.1 mm" % zb, "Clamp Back Face")
     sk = new_sketch(clamp, pl, "Clamp Pilots")
     for x in ("clamp_screw_x", neg("clamp_screw_x")):
-        circle(sk, (x, "(clamp_y0 + clamp_y1) / 2", "%s - 0.1 mm" % zb), "m25_pilot_d")
+        circle(sk, (x, "(clamp_y0 + clamp_y1) / 2", "%s - 0.1 mm" % zb), "m2_pilot_d")
     extrude(clamp, all_profiles(sk), "cable_d", CUT, "Clamp Pilots", [f.bodies.item(0)])
 
 

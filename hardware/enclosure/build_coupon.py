@@ -5,18 +5,17 @@ and tests every size the enclosure depends on, in the direction it prints in the
 real parts. Each hole has its current value from build_enclosure.py and a
 variant, with its size engraved beside it.
 
-Vertical holes (as in the back plate, soil cap, saucer posts, header board posts):
-  posts 6 mm wide, 8 mm tall, pilots 7 mm deep
-    M3 self-tapping   2.5 (model) / 2.7
-    M2.5 self-tapping 2.0 (model) / 2.2
-    M2 self-tapping   1.6 (model) / 1.8
+Vertical holes (as in the board standoffs, header board posts, cap block, saucer
+and cap posts), 8 mm tall posts, holes 7 mm deep:
+    M3 heat-set insert, 8 mm posts   3.8 / 4.0 (model) / 4.2
+    M2 machine screw into the plastic, 5 mm posts   1.6 (model) / 1.8
   through the plate
-    M3 clearance 3.4 (model)
+    M2 clearance 2.4 (model), M3 clearance 3.4 (model)
     button 11.6 (model) / 11.8
 Horizontal holes into a wall (as in the pot's and saucer's insert bosses and the
 OLED pilots, which print sideways because the pot prints upright):
     M3 heat-set insert 3.8 / 4.0 (model) / 4.2, 6 mm deep
-    M2 self-tapping (OLED) 1.6 (model) / 1.8, 3 mm deep
+    M2 machine screw (OLED) 1.6 (model) / 1.8, 3 mm deep
 
 Run inside Fusion like build_enclosure.py; it opens a new design.
 """
@@ -30,11 +29,11 @@ JOIN = adsk.fusion.FeatureOperations.JoinFeatureOperation
 PLATE = (120.0, 31.0, 3.0)          # x, y, thickness
 WALL_Y0, WALL_Z = 22.0, 13.0        # wall along the back: y 22..31, 13 tall
 HOLE_Z = 8.0                        # horizontal hole centers above the bed
-POST_D, POST_H, PILOT = 6.0, 8.0, 7.0
+POST_H, PILOT = 8.0, 7.0
 LABEL_H, LABEL_DEPTH = 3.5, 0.6
 
-POSTS = [(8, 2.5), (20, 2.7), (32, 2.0), (44, 2.2), (56, 1.6), (68, 1.8)]   # x, pilot diameter
-THROUGH = [(80, 3.4), (95, 11.6), (110, 11.8)]                             # x, diameter
+POSTS = [(8, 8, 3.8), (20, 8, 4.0), (32, 8, 4.2), (44, 5, 1.6), (56, 5, 1.8)]   # x, post diameter, hole diameter
+THROUGH = [(68, 2.4), (80, 3.4), (95, 11.6), (110, 11.8)]                    # x, diameter
 WALL_HOLES = [(10, 3.8, 6), (24, 4.0, 6), (38, 4.2, 6), (52, 1.6, 3), (64, 1.8, 3)]   # x, diameter, depth
 POST_Y, LABEL_Y_FRONT, LABEL_Y_WALL = 10.0, 1.2, 16.5
 
@@ -129,10 +128,10 @@ def run(_context: str):
 
     # posts with vertical pilots
     top = plane_z(comp, PLATE[2], "Plate Top")
-    sk = circles(comp, top, [(x, POST_Y, PLATE[2], POST_D) for x, _ in POSTS], "Posts")
+    sk = circles(comp, top, [(x, POST_Y, PLATE[2], pd) for x, pd, _ in POSTS], "Posts")
     extrude(comp, [sk.profiles.item(i) for i in range(sk.profiles.count)], POST_H, JOIN, "Posts", body)
     ptop = plane_z(comp, PLATE[2] + POST_H, "Post Tops")
-    sk = circles(comp, ptop, [(x, POST_Y, PLATE[2] + POST_H, d) for x, d in POSTS], "Post Pilots")
+    sk = circles(comp, ptop, [(x, POST_Y, PLATE[2] + POST_H, d) for x, _, d in POSTS], "Post Pilots")
     extrude(comp, [sk.profiles.item(i) for i in range(sk.profiles.count)], -PILOT, CUT, "Post Pilots", body)
 
     # through holes in the plate
@@ -151,7 +150,7 @@ def run(_context: str):
             extrude(comp, [sk.profiles.item(0)], -depth, CUT, "Wall Hole %s" % fmt(d), body)
 
     # engraved sizes on the plate's top face
-    for x, d in POSTS + THROUGH:
+    for x, d in [(x, d) for x, _, d in POSTS] + THROUGH:
         label(comp, top, PLATE[2], x, LABEL_Y_FRONT, fmt(d), body, "Label %s at %d" % (fmt(d), x))
     for x, d, _ in WALL_HOLES:
         label(comp, top, PLATE[2], x, LABEL_Y_WALL, fmt(d), body, "Label %s at %d" % (fmt(d), x))
