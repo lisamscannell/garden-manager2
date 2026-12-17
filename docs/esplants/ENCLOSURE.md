@@ -138,23 +138,33 @@ measured from the board edges with the pins as shown in the photo.
 ## OLED
 
 Board confirmed: 27.3 x 27.8, four M2 holes (about 2.0 mm) 2 mm in from each
-edge, 23.3 x 23.8 apart. Not yet measured: where the glass and viewing area sit
-on the board. The model assumes the standard 0.96 in panel (glass 26.7 x 19.26
-x 1.26, viewing area 23.74 x 12.86) centered between the hole rows, which is
-the only place a 19.26 mm glass fits between holes 23.8 mm apart.
+edge, 23.3 x 23.8 apart. Glass: the standard 0.96 in panel (26.7 x 19.26,
+height not measured), its top 4 mm below the board's top (pin) edge
+(measured), so its center is 0.27 mm above the board's. The lit area sits 2 mm
+above the glass center (found with the test frame below).
 
-Mounting: the OLED sits behind a bevelled window in the pot body, just under
-the collar (a 27.8 mm board does not fit in the 22 mm rim under the soil cap).
-A flat pad inside the wall carries a glass pocket (0.2 mm side clearance, 1 mm
-up and down so the screws, not the glass, set the position) and four M2 pilot
-holes, 3 mm deep, at the board's holes: M2 x 4 self-tapping screws through the
-board. Skin left in front of the pilots: 1.4 mm (lower pair), 3.9 mm (upper).
-Once measured, `oled_glass_dy` moves the glass pocket and window relative to
-the board.
+Mounting (2026-12-17, layout from the OLED test frame): the OLED sits behind a
+bevelled window in the pot body, just under the collar (a 27.8 mm board does
+not fit in the 22 mm rim under the soil cap). The first version's closed glass
+pocket did not fit the real display: the ribbon cable and the header pins sit
+just above and below the glass. Now a flat pad inside the wall carries:
+- a plus-shaped relief 1.8 mm deep (`oled_relief`, the board's front face to
+  the glass's front face): a band across the full board width for the glass,
+  plus a 14 mm slot (`oled_slot_w`) up and down through the pad's edges for
+  the ribbon (bottom) and the pins (top), the pin slot 0.5 mm deeper
+  (`oled_pin_slot_extra`);
+- four corner seats with M2 pilots, 3 mm deep, at the board's holes: M2 x 4
+  self-tapping screws through the board. Skin left in front of the pilots:
+  1.9 mm (lower pair), 1.6 mm (upper);
+- the window: viewing area + 0.4 mm per side, bevelled 45 deg outward.
 
-**The display arrived and does not fit this pocket (2026-12-17).** The glass
-can't sit in a closed pocket: the ribbon cable and the header pins sit just
-above and below it. The mount is being reworked on a separate test part first.
+The pad now runs up through the rim collar and is as wide as the bevel gets
+(48.5 mm). With the window 2 mm higher, the bevel broke through the collar's
+thin shell (it had left only about 0.7 mm there before); now it cuts into solid
+everywhere. Checked in Fusion: a 26.7 x 19.26 glass block and the board fit
+without touching the pot, the board seats on 92 mm2 of pad, a 1 mm ray grid
+over x +/-26, y 80 to 125 finds no opening outside the window, and no printed
+parts interfere. Screenshots: `hardware/enclosure/pass8_oled_*.png`.
 
 ### OLED test frame (2026-12-17)
 
@@ -209,7 +219,7 @@ Every size is a user parameter (Modify > Change Parameters): `relief_depth`
 (how far the glass, ribbon and pins can stand proud of the board), `slot_w`,
 `glass_slack`, `glass_top_gap`, `glass_h` and `va_dy` (where the glass and viewing area sit),
 `win_margin`, `pcb_clear`. Screenshots: `hardware/enclosure/oled_frame_*.png`.
-Once it fits, the same layout replaces the pad and glass pocket in the pot.
+The same layout is now in the pot (see Mounting above).
 
 ## Button
 
@@ -332,7 +342,8 @@ To re-export after a change: run the build script in Fusion, export each
 printed component as 3MF into `print/`, then run `orient_3mf.py`.
 
 **Saved.** Fusion: "ESPlants Hub Enclosure" in Admin Project. Archive copy:
-`hardware/enclosure/esplants_hub_enclosure.f3d`.
+`hardware/enclosure/esplants_hub_enclosure.f3d`. Both predate pass 8 (the new OLED
+mount); `build_enclosure.py` and the 3MF files are current.
 
 Worth doing before the big prints: a small coupon with the M3 insert hole,
 the M2 / M2.5 / M3 pilots, the 11.6 mm button hole and a 0.3 mm clearance slot,
@@ -340,7 +351,7 @@ to tune those for your printer.
 
 History: pass 1 (shapes), pass 2 (structure), pass 3 (OLED, sensors, button),
 pass 4 (header board, USB passage), pass 5 (cable clamp), pass 6 (cap screw),
-pass 7 (button stand-ins); screenshots `hardware/enclosure/pass*_*.png`.
+pass 7 (button stand-ins), pass 8 (OLED mount from the test frame); screenshots `hardware/enclosure/pass*_*.png`.
 
 ## Tolerance coupon (2026-12-16)
 
@@ -366,8 +377,8 @@ Parameters in the saved Fusion model), rebuild, re-export, and run
 
 ## Still open
 
-1. Carry the settled OLED test frame layout (see "OLED test frame") into the
-   pot, replacing its OLED pad and glass pocket, then re-export the pot.
+1. The OLED glass height (19.26 mm assumed): the gap below the glass should
+   be 4.54 mm if that's right.
 2. The button's solder lugs plus wire below its threaded body: assumed 6 mm;
    more than about 9 mm reaches the main board's top edge.
 3. The heat-set inserts' recommended hole size, once bought (`insert_hole_d`,

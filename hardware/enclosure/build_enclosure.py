@@ -78,20 +78,24 @@ PARAMS = [
     ("standoff_d", "6 mm", "Board standoff diameter"),
     ("standoff_h", "14 mm", "Main board standoffs: put the ESP32 USB plug in front of the header board"),
     ("standoff_pilot_d", "2.5 mm", "Pilot for an M3 self-tapping screw"),
-    # ---- OLED, located by its glass and held by its board's four holes ----
+    # ---- OLED: layout from the test frame (build_oled_frame.py), settled by test prints ----
     ("oled_glass_w", "26.7 mm", "OLED glass width (common 0.96 in panel)"),
-    ("oled_glass_h", "19.26 mm", "OLED glass height"),
-    ("oled_glass_t", "1.26 mm", "OLED glass thickness"),
+    ("oled_glass_h", "19.26 mm", "OLED glass height (standard panel; not measured)"),
+    ("oled_glass_top_gap", "4 mm", "Board's top (pin) edge to the top of the glass (measured)"),
     ("oled_va_w", "23.74 mm", "OLED viewing area width"),
     ("oled_va_h", "12.86 mm", "OLED viewing area height"),
-    ("oled_va_dy", "0 mm", "Viewing area center above the glass center (measure)"),
+    ("oled_va_dy", "2 mm", "Viewing area center above the glass center (test frame)"),
     ("oled_y", "100 mm", "OLED glass center height above the saucer's foot"),
     ("oled_pcb_w", "27.3 mm", "OLED board width (confirmed)"),
     ("oled_pcb_h", "27.8 mm", "OLED board height (confirmed)"),
     ("oled_hole_px", "23.3 mm", "OLED hole spacing across (confirmed)"),
     ("oled_hole_py", "23.8 mm", "OLED hole spacing up (confirmed)"),
-    ("oled_glass_dy", "0 mm", "Glass center above the board center (measure; holes rule, the glass pocket has slack)"),
-    ("oled_glass_slack", "1 mm", "Extra glass pocket room above and below, per side"),
+    ("oled_glass_dy", "oled_pcb_h / 2 - oled_glass_top_gap - oled_glass_h / 2", "Glass center above the board center"),
+    ("oled_glass_slack", "0.5 mm", "Glass band room above and below the glass, per side"),
+    ("oled_relief", "1.8 mm", "Board front face to glass front face: depth of the glass band and ribbon/pin slots (test frame)"),
+    ("oled_slot_w", "14 mm", "Ribbon (bottom) and pin (top) slot width"),
+    ("oled_pin_slot_extra", "0.5 mm", "Pin slot cut this much deeper than the glass band"),
+    ("oled_win_margin", "0.4 mm", "Window margin around the viewing area, per side"),
     ("oled_screw_depth", "3 mm", "M2 pilot depth into the pad (M2 x 5 screws through the 1.6 mm board)"),
     ("oled_face_z", "40.5 mm", "OLED glass front face distance from the back"),
     ("oled_win_taper", "45 deg", "Window bevel; 45 deg so the window's top face prints without sagging"),
@@ -155,7 +159,7 @@ YCAP = "(saucer_h + body_h + rim_h - cap_recess - cap_t)"    # soil cap undersid
 YTOP = "(saucer_h + body_h + rim_h - cap_recess)"            # soil cap top
 TOP_BOSS_Y = "(%s - 7 mm)" % YCAP
 PCY = "(oled_y - oled_glass_dy)"                             # OLED board center height
-OLED_ZB = "(oled_face_z - oled_glass_t - 0.1 mm)"           # OLED pad back face = board front face
+OLED_ZB = "(oled_face_z - oled_relief)"                     # OLED pad back face = board front face
 
 DESIGN = None
 
@@ -566,12 +570,17 @@ def build_pot(pot, v):
     # OLED pad: a flat land inside the wall, its underside sloped 45 deg so it prints upright
     yz = pot.yZConstructionPlane
     sk = new_sketch(pot, yz, "OLED Pad Profile")
-    y_hi = "(%s + oled_pcb_h / 2 + 0.5 mm)" % PCY
+    # up through the rim collar, not just to the board's edge: the window's 45 deg
+    # bevel exits the wall in the collar, and the collar's shell alone is too thin
+    # there (the bevel broke through it), so the bevel always cuts into solid
+    # shortcut: assumes the board's top stays below the collar (oled_y up to about 102 mm)
+    y_hi = "(%s + rim_out)" % Y1
     y_lo = "(%s - oled_pcb_h / 2 - 0.5 mm)" % PCY
     zf = "(oled_face_z + 10 mm)"
     polyline(sk, [(None, y_hi, OLED_ZB), (None, y_lo, OLED_ZB),
                   (None, "%s - (%s - %s)" % (y_lo, zf, OLED_ZB), zf), (None, y_hi, zf)])
-    pad = extrude(pot, [sk.profiles.item(0)], "oled_glass_w + 6 mm", NEW, "OLED Pad", symmetric=True).bodies.item(0)
+    # as wide as the window's bevel gets (45 deg over its 12 mm cut), so the bevel never reaches the thin shell
+    pad = extrude(pot, [sk.profiles.item(0)], "oled_va_w + 2 * oled_win_margin + 24 mm", NEW, "OLED Pad", symmetric=True).bodies.item(0)
     # clip the pad to the pot's outer shape, then join it
     tool = revolve(pot, pot.sketches.itemByName("Pot Profile").profiles.item(0), NEW, "Pot Outer Tool").bodies.item(0)
     cb = pot.features.combineFeatures
@@ -586,8 +595,14 @@ def build_pot(pot, v):
     ci = cb.createInput(body, tools)
     ci.operation = JOIN
     cb.add(ci).name = "Join OLED Pad"
-    box(pot, neg("oled_glass_w / 2 + 0.2 mm"), "oled_y - oled_glass_h / 2 - oled_glass_slack", "oled_face_z - oled_glass_t - 0.2 mm",
-        "oled_glass_w / 2 + 0.2 mm", "oled_y + oled_glass_h / 2 + oled_glass_slack", "oled_face_z", CUT, "OLED Glass Pocket", [body])
+    # the glass can't sit in a closed pocket (ribbon below it, pins above), so the
+    # pad gets a plus-shaped relief: a band across the board for the glass, and a
+    # slot up and down through the pad's edges; the four corners left are the seats
+    box(pot, neg("oled_pcb_w / 2 + clearance"), "oled_y - oled_glass_h / 2 - oled_glass_slack", OLED_ZB,
+        "oled_pcb_w / 2 + clearance", "oled_y + oled_glass_h / 2 + oled_glass_slack", "oled_face_z", CUT, "OLED Glass Band", [body])
+    box(pot, neg("oled_slot_w / 2"), y_lo, OLED_ZB, "oled_slot_w / 2", y_hi, "oled_face_z", CUT, "OLED Ribbon and Pin Slots", [body])
+    box(pot, neg("oled_slot_w / 2"), "oled_y + oled_glass_h / 2 + oled_glass_slack", "oled_face_z",
+        "oled_slot_w / 2", y_hi, "oled_face_z + oled_pin_slot_extra", CUT, "OLED Pin Slot Extra Depth", [body])
     # M2 pilots at the board's four corner holes: the screws set the OLED's position
     bpl = plane_z(pot, OLED_ZB, "OLED Board Face")
     sk = new_sketch(pot, bpl, "OLED Screw Pilots")
@@ -598,8 +613,8 @@ def build_pot(pot, v):
     # viewing window, bevelled outward
     fp = plane_z(pot, "oled_face_z", "OLED Face Plane")
     sk = new_sketch(pot, fp, "OLED Window")
-    rect(sk, (neg("oled_va_w / 2 + 0.3 mm"), "oled_y + oled_va_dy - oled_va_h / 2 - 0.3 mm", "oled_face_z"),
-         ("oled_va_w / 2 + 0.3 mm", "oled_y + oled_va_dy + oled_va_h / 2 + 0.3 mm", "oled_face_z"))
+    rect(sk, (neg("oled_va_w / 2 + oled_win_margin"), "oled_y + oled_va_dy - oled_va_h / 2 - oled_win_margin", "oled_face_z"),
+         ("oled_va_w / 2 + oled_win_margin", "oled_y + oled_va_dy + oled_va_h / 2 + oled_win_margin", "oled_face_z"))
     ex = pot.features.extrudeFeatures
     inp = ex.createInput(sk.profiles.item(0), CUT)
     inp.setOneSideExtent(adsk.fusion.DistanceExtentDefinition.create(VI("12 mm")),
