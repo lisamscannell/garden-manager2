@@ -86,8 +86,13 @@ The servo plugs don't latch, so tugs on the cables are stopped below them:
 - The 16 flat cables hang in one row down the cable channel (now 14 mm deep).
 - A 40 mm rib on the inside of the back plate sits behind the row, 7 to
   12.5 mm above the foot.
-- A separate printed bar (45 x 5.5 x 4.2 mm) with a 1 mm foam or felt strip on
-  its back face sits in front of the row.
+- A separate printed bar (49.4 x 5.5 x 4.2 mm) with a 1 mm foam or felt strip on
+  its back face sits in front of the row. Its screw holes sit just outside the
+  cable row; the first print, 45.4 mm long, left only 0.3 mm of plastic
+  between each hole and the bar's end and broke there. The saucer's cable
+  channel (`chan_w`, 50 mm) is now 4 mm wider than the pot's floor slot
+  (`cable_w`, 46 mm) so the bar runs 2.3 mm past each hole; the saucer's insert
+  blocks and the back plate's matching screw holes moved 2 mm outward with it.
 - Two M2 x 16 button head screws, driven from outside the back plate just
   beside the cable row into 1.6 mm holes in the bar (they cut their own
   thread), pull the bar back and pinch the cables.
@@ -345,7 +350,7 @@ turned onto their print faces by `hardware/enclosure/orient_3mf.py`:
 | `esplants_hub_saucer.3mf` | upright on its floor | 92 x 46 x 20 |
 | `esplants_hub_soil_cap.3mf` | top face down | 99.4 x 49.7 x 5 |
 | `esplants_hub_back_plate.3mf` | outer face down | 104 x 138 x 18 |
-| `esplants_hub_cable_clamp.3mf` | on its back face | 45.4 x 5.5 x 4.2 |
+| `esplants_hub_cable_clamp.3mf` | on its back face | 49.4 x 5.5 x 4.2 |
 | `esplants_hub_oled_frame.3mf` | front face down (OLED test frame, not part of the enclosure) | 31.9 x 32.4 x 5.4 |
 
 To re-export after a change: run the build script in Fusion, export each

@@ -44,6 +44,7 @@ PARAMS = [
     ("rim_out", "4 mm", "Rim stands proud of the body by this much"),
     # openings
     ("cable_w", "46 mm", "Cable channel width: 3x16 probe header (41) plus room"),
+    ("chan_w", "cable_w + 4 mm", "Saucer cable channel and clamp bar width: the bar runs 2.3 mm past each clamp screw (the pot's floor slot stays cable_w)"),
     ("cable_d", "14 mm", "Cable channel depth from the back (room for the cable clamp)"),
     # soil cap
     ("cap_t", "3 mm", "Soil cap thickness"),
@@ -682,7 +683,7 @@ def build_saucer(sau, v):
 
     # cable channel: walled tube at the back, open top and bottom
     sk = new_sketch(sau, xz, "Cable Channel Walls")
-    rect(sk, (neg("cable_w / 2 + wall"), None, "0 mm"), ("cable_w / 2 + wall", None, "cable_d + wall"))
+    rect(sk, (neg("chan_w / 2 + wall"), None, "0 mm"), ("chan_w / 2 + wall", None, "cable_d + wall"))
     extrude(sau, [sk.profiles.item(0)], "saucer_h", JOIN, "Cable Channel Walls", [body])
     # USB passage walls: a tongue of the channel reaching forward
     sk = new_sketch(sau, xz, "USB Passage Walls")
@@ -690,17 +691,17 @@ def build_saucer(sau, v):
     extrude(sau, [sk.profiles.item(0)], "saucer_h", JOIN, "USB Passage Walls", [body])
     # insert blocks beside the channel
     sk = new_sketch(sau, xz, "Saucer Insert Blocks")
-    rect(sk, ("cable_w / 2 + wall / 2", None, "0 mm"), ("cable_w / 2 + wall + boss_d", None, "boss_d"))
-    rect(sk, (neg("cable_w / 2 + wall + boss_d"), None, "0 mm"), (neg("cable_w / 2 + wall / 2"), None, "boss_d"))
+    rect(sk, ("chan_w / 2 + wall / 2", None, "0 mm"), ("chan_w / 2 + wall + boss_d", None, "boss_d"))
+    rect(sk, (neg("chan_w / 2 + wall + boss_d"), None, "0 mm"), (neg("chan_w / 2 + wall / 2"), None, "boss_d"))
     extrude(sau, all_profiles(sk), "saucer_h", JOIN, "Saucer Insert Blocks", [body])
     sk = new_sketch(sau, xz, "Cable Channel")
-    rect(sk, (neg("cable_w / 2"), None, "0 mm"), ("cable_w / 2", None, "cable_d"))
+    rect(sk, (neg("chan_w / 2"), None, "0 mm"), ("chan_w / 2", None, "cable_d"))
     extrude(sau, [sk.profiles.item(0)], "saucer_h", CUT, "Cable Channel Cut", [body])
     sk = new_sketch(sau, xz, "USB Passage")
     rect(sk, (neg("usb_w / 2"), None, "cable_d - 0.5 mm"), ("usb_w / 2", None, "usb_z1"))
     extrude(sau, [sk.profiles.item(0)], "saucer_h", CUT, "USB Passage Cut", [body])
     sk = new_sketch(sau, xy, "Saucer Insert Holes")
-    for x in ("cable_w / 2 + wall + boss_d / 2", neg("cable_w / 2 + wall + boss_d / 2")):
+    for x in ("chan_w / 2 + wall + boss_d / 2", neg("chan_w / 2 + wall + boss_d / 2")):
         circle(sk, (x, "saucer_h / 2", None), "insert_hole_d")
     extrude(sau, all_profiles(sk), "insert_depth", CUT, "Saucer Insert Holes", [body])
 
@@ -782,7 +783,7 @@ def build_back(back, v):
     bx_top = "(%s - wall - boss_d / 2 + 0.5 mm)" % RR
     bx_bot = "(r_bot - wall - boss_d / 2 + 1 mm)"
     by_bot = "(saucer_h + wall + boss_d / 2)"
-    sx = "(cable_w / 2 + wall + boss_d / 2)"
+    sx = "(chan_w / 2 + wall + boss_d / 2)"
     holes = [(bx_top, TOP_BOSS_Y), (neg(bx_top), TOP_BOSS_Y), (bx_bot, by_bot), (neg(bx_bot), by_bot),
              (sx, "saucer_h / 2"), (neg(sx), "saucer_h / 2")]
     for nm, d, depth, start in (("Screw Clearance", "screw_clear_d", "-(back_t + 1 mm)", None),
@@ -830,7 +831,7 @@ def build_back(back, v):
 # ---------------------------------------------------------------- cable clamp bar
 def build_clamp(clamp):
     zb = "(cable_d / 2 + cable_t / 2 + foam_t)"
-    f = box(clamp, neg("cable_w / 2 - clamp_gap"), "clamp_y0", zb, "cable_w / 2 - clamp_gap", "clamp_y1", "cable_d - clamp_gap",
+    f = box(clamp, neg("chan_w / 2 - clamp_gap"), "clamp_y0", zb, "chan_w / 2 - clamp_gap", "clamp_y1", "cable_d - clamp_gap",
             NEW, "Clamp Bar")
     f.bodies.item(0).name = "Cable Clamp"
     pl = plane_z(clamp, "%s - 0.1 mm" % zb, "Clamp Back Face")
