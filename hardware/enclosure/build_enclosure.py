@@ -72,11 +72,12 @@ PARAMS = [
     ("cbore_depth", "1.8 mm", "Counterbore depth"),
     ("key_pocket", "3 mm", "Space behind a keyhole for the wall screw head"),
     ("ledge_w", "2 mm", "Soil cap ledge width (45 deg underside)"),
-    ("board_w", "60 mm", "Main protoboard width"),
+    ("board_w", "50 mm", "Main protoboard width (50 x 70 board, used uncut)"),
     ("board_h", "70 mm", "Main protoboard height"),
-    ("board_y0", "48 mm", "Main protoboard bottom edge: clears the header board and mux"),
-    ("board_hole_inset", "3.5 mm", "Protoboard corner hole from each edge"),
-    ("standoff_d", "8 mm", "Board standoff diameter: 1.75 mm of wall around an M3 insert"),
+    ("board_x", "1.27 mm", "Main protoboard center, right of center: 18 hole columns put the ESP32 half a hole off the board's center"),
+    ("board_y0", "46.7 mm", "Main protoboard bottom edge: clears the header board and mux"),
+    ("board_hole_inset", "2 mm", "Main protoboard corner hole from each edge (its own 2 mm holes)"),
+    ("standoff_d", "5 mm", "Main board standoff diameter: M2 x 8 screws cut their own thread; wider would enter the left keyhole pocket"),
     ("standoff_h", "14 mm", "Main board standoffs: put the ESP32 USB plug in front of the header board"),
     # ---- OLED: layout from the test frame (build_oled_frame.py), settled by test prints ----
     ("oled_glass_w", "26.7 mm", "OLED glass width (common 0.96 in panel)"),
@@ -113,7 +114,7 @@ PARAMS = [
     ("sht_wire_z", "30 mm", "SHT31 wire hole from the back"),
     # ---- probe header board and USB passage ----
     ("hdr_board_w", "58 mm", "Header board width: 3x16 probe headers underneath, mux on top"),
-    ("hdr_board_d", "20 mm", "Header board depth (back to front)"),
+    ("hdr_board_d", "21 mm", "Header board depth (back to front): 8 hole rows, the front one for the wires up to the main board"),
     ("hdr_board_y", "30 mm", "Header board underside height above the saucer's foot"),
     ("hdr_board_z0", "0.5 mm", "Header board back edge from the back plate"),
     ("hdr_post_d", "8 mm", "Header board posts: 1.75 mm of wall around an M3 insert"),
@@ -806,10 +807,11 @@ def build_back(back, v):
 
     # main board standoffs
     sbx = "(board_w / 2 - board_hole_inset)"
+    sbxs = ("board_x + %s" % sbx, "board_x - %s" % sbx)
     sby = ["board_y0 + board_hole_inset", "board_y0 + board_h - board_hole_inset"]
-    for nm, d, op in (("Board Standoffs", "standoff_d", JOIN), ("Standoff Insert Holes", "insert_hole_d", CUT)):
+    for nm, d, op in (("Board Standoffs", "standoff_d", JOIN), ("Standoff Pilots", "m2_pilot_d", CUT)):
         sk = new_sketch(back, xy, nm)
-        for x in (sbx, neg(sbx)):
+        for x in sbxs:
             for y in sby:
                 circle(sk, (x, y, None), d)
         extrude(back, all_profiles(sk), "standoff_h", op, nm, [body])
@@ -855,17 +857,19 @@ def build_clamp(clamp):
 # ---------------------------------------------------------------- reference stand-ins
 def build_ref(ref, v):
     hb = "hdr_board_y"
-    pz0, pz1 = "cable_d / 2 - 3.8 mm", "cable_d / 2 + 3.8 mm"     # 3 pins = 7.6 mm, centered over the slot
+    row = "(hdr_board_z0 + hdr_board_d / 2 + %g * 2.54 mm)"         # header board hole row n of 8 is at n - 4.5
+    pz0, pz1 = row % -1.5 + " - 3.8 mm", row % -1.5 + " + 3.8 mm"  # probe pins: rows 2 to 4
     esp = "(standoff_h + 10.1 mm)"                                  # main board + female headers
     items = [
         ("Header Board", neg("hdr_board_w / 2"), hb, "hdr_board_z0", "hdr_board_w / 2", "%s + 1.6 mm" % hb, "hdr_board_z0 + hdr_board_d"),
         ("Probe Header Plastic", "-20.3 mm", "%s - 2.5 mm" % hb, pz0, "20.3 mm", hb, pz1),
         ("Probe Plugs", "-20.3 mm", "%s - 16.5 mm" % hb, pz0, "20.3 mm", "%s - 2.5 mm" % hb, pz1),
-        ("Mux on Sockets", "-20.3 mm", "%s + 1.6 mm" % hb, "1.5 mm", "20.3 mm", "%s + 14.1 mm" % hb, "19.3 mm"),
+        ("Mux on Sockets", "-20.3 mm", "%s + 1.6 mm" % hb, row % -0.5 + " - 8.9 mm", "20.3 mm", "%s + 14.1 mm" % hb, row % -0.5 + " + 8.9 mm"),
+        ("Harness Wires", "-10 mm", "%s + 1.6 mm" % hb, row % 3.5 + " - 0.8 mm", "9.7 mm", "board_y0", row % 3.5 + " + 0.8 mm"),
         ("Probe Cables", "-20.3 mm", "0 mm", "cable_d / 2 - cable_t / 2", "20.3 mm", "%s - 16.5 mm" % hb, "cable_d / 2 + cable_t / 2"),
-        ("Main Board", neg("board_w / 2"), "board_y0", "standoff_h", "board_w / 2", "board_y0 + board_h", "standoff_h + 1.6 mm"),
-        ("ESP32", "-14 mm", "board_y0 + 2 mm", esp, "14 mm", "board_y0 + 57 mm", "%s + 5.1 mm" % esp),
-        ("USB Plug", "-5.5 mm", "board_y0 - 18 mm", "%s - 0.4 mm" % esp, "5.5 mm", "board_y0 + 1.5 mm", "%s + 6.6 mm" % esp),
+        ("Main Board", "board_x - board_w / 2", "board_y0", "standoff_h", "board_x + board_w / 2", "board_y0 + board_h", "standoff_h + 1.6 mm"),
+        ("ESP32", "-14 mm", "board_y0 + 3.3 mm", esp, "14 mm", "board_y0 + 58.3 mm", "%s + 5.1 mm" % esp),
+        ("USB Plug", "-5.5 mm", "board_y0 - 16.7 mm", "%s - 0.4 mm" % esp, "5.5 mm", "board_y0 + 2.8 mm", "%s + 6.6 mm" % esp),
         ("SHT31", "sht_x - 6.25 mm", "wall + sht_post_h", "sht_z - 5.6 mm", "sht_x + 6.25 mm", "wall + sht_post_h + 1.6 mm", "sht_z + 5.6 mm"),
         ("OLED Board", "-13.65 mm", "%s - 13.9 mm" % PCY, "%s - 1.6 mm" % OLED_ZB, "13.65 mm", "%s + 13.9 mm" % PCY, OLED_ZB),
         ("OLED Header Pins", "-6.4 mm", "%s + 13.9 mm - 2.8 mm" % PCY, "%s - 1.6 mm - oled_pin_len" % OLED_ZB,

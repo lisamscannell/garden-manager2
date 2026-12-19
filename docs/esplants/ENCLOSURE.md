@@ -53,18 +53,27 @@ flat just above the pot floor, long pins pointing down. The plugs push up onto
 them through the floor slot, and the cables hang straight down the saucer's
 cable channel with no bends inside the pot.
 
-- **Header board:** 58 x 20 mm, cut from what's left of the 70 x 90 board after
-  the main board (60 x 70). Underside 30 mm above the saucer's foot (8 mm over
+- **Header board:** 58 x 21 mm, cut from a 30 x 70 board (which doesn't fit
+  whole: its corners reach 46 mm out, the pot's inside radius there is 37).
+  Cut so 22 x 8 holes are left, centered; the 8th row, in front of the mux,
+  takes the wires to the main board. Underside 30 mm above the saucer's foot (8 mm over
   the pot floor), on four 8 mm posts with M3 heat-set inserts and M3 x 8 screws.
 - **Headers:** RC-receiver style, a 3 x 16 block (41 x 7.6 mm): each channel a
   column of signal, 3V3, GND; the 3V3 and GND rows are bus lines.
 - **Mux on the header board**, on its female sockets on the top side, its
   C0-C15 row over the signal row. The 16 probe signals never leave this board;
-  7 wires go up to the main board (SIG, S0 to S3, 3V3, GND; EN tied to GND
+  7 wires go straight up in front of the mux to the main board (SIG, S0 to S3, 3V3, GND; EN tied to GND
   here). The Plant Hub Build Sheet was updated to match (2026-12-16).
 - **Main board** now carries the ESP32, the two capacitors and the I2C
-  junction: 60 x 70 mm, bottom edge 48 mm up, on 14 mm standoffs so the ESP32
-  sits forward and its USB plug drops in front of the header board.
+  junction: a 50 x 70 mm board (18 x 24 holes), used uncut on its own 2 mm
+  corner holes (2026-12-19; it was a 60 x 70 cut). Bottom edge 46.7 mm up, on
+  14 mm standoffs so the ESP32 sits forward and its USB plug drops in front of
+  the header board. The board sits 1.27 mm right of center (`board_x`): with 18
+  columns the ESP32 is half a hole off the board's center, and this keeps its
+  USB plug over the passage. The standoffs are 5 mm across; 8 mm ones would
+  enter the left keyhole pocket.
+- **Soldering layouts**, hole by hole: `hardware/perfboard/header_board.svg` and
+  `main_board.svg`, drawn by `build_perfboards.py` there.
 - **USB cable:** a 13 mm wide passage reaches forward from the cable channel
   (through the pot floor and the saucer) under the USB plug; the cable joins
   the probe cables in the channel.
@@ -76,8 +85,8 @@ cable channel with no bends inside the pot.
 Reference boxes for every board, plug and sensor are in the model as a
 separate component, "Electronics (reference)" (not printed). With them, Fusion
 finds no overlaps. Tightest gaps: mux to header-board posts 1.6 mm, probe plugs
-to the slot and channel walls 2.2 mm, USB plug to the header board 3.2 mm,
-main board to the mux 3.9 mm.
+to the slot and channel walls 1.7 mm, USB plug to the header board 2.2 mm,
+main board to the mux 2.6 mm.
 
 ## Probe cable clamp (2026-12-16)
 
@@ -126,7 +135,8 @@ plate's screws stay put. Screenshot: `hardware/enclosure/pass6_cap_screws_top.pn
 | ELEGOO 0.96" SSD1306 (white) | 27.3 x 27.8 (confirmed) | See the OLED section |
 | BTFO VEML7700 breakout | about 16.3 x 16.6 (photo) | Under the light window |
 | Teyleten SHT31-D breakout | about 12.5 x 11.2 (photo) | In the louvered saucer |
-| Double-sided protoboard | 70 x 90 (build sheet) | Cut into a 60 x 70 main board and a 58 x 20 header board |
+| Main protoboard | 50 x 70, 18 x 24 holes | Uncut; 2 mm mounting holes 2 mm in from the corners |
+| Header protoboard | 30 x 70 | Cut to 58 x 21 (22 x 8 holes) |
 | Wake button | panel mount, 11.2 mm thread | Owned; 11.6 mm hole in the soil cap |
 | 100 uF electrolytic | 6.3 dia x 11 *est.* | Lies flat on the board |
 
@@ -297,20 +307,21 @@ printed hole (fine for small boards that rarely come off).
 
 | Qty | Part | Where |
 |---|---|---|
-| 15 | M3 x 5 heat-set inserts (4.5 mm top, 3.9 mm bottom; 4.0 mm holes) | Pot bosses (4), saucer bosses (2), main board standoffs (4), header board posts (4), cap screw block (1) |
-| 15 | M3 x 8 button head screws | Back plate into the pot and saucer (6; heads in 1.8 mm counterbores), main board (4), header board (4), soil cap (1) |
+| 11 | M3 x 5 heat-set inserts (4.5 mm top, 3.9 mm bottom; 4.0 mm holes) | Pot bosses (4), saucer bosses (2), header board posts (4), cap screw block (1) |
+| 11 | M3 x 8 button head screws | Back plate into the pot and saucer (6; heads in 1.8 mm counterbores), header board (4), soil cap (1) |
 | 7 | M2 x 4 button head screws | OLED (4, 3 mm holes), SHT31 (1), VEML7700 (2; its 2.5 mm holes take M2) |
+| 4 | M2 x 8 button head screws | Main board, into 1.6 mm holes in its standoffs |
 | 2 | M2 x 16 button head screws | Probe cable clamp, from outside the back plate (2.4 mm holes, 4.5 mm counterbores) |
 | 2 | Wall screws (head under 8 mm, shank under 4 mm, e.g. #6 pan head) and anchors | Keyholes, wall mounting only |
 | - | Thin foam or felt strip, about 45 x 5 mm, 1.5 mm thick | Probe cable clamp |
 | - | Hot glue | Seal the SHT31 wire hole in the pot floor |
 | - | Soldering iron tip or insert tool | Setting the heat-set inserts |
-| - | 3.2 mm (1/8 in) drill bit | Mounting holes in both protoboards: 4 each, 3.5 mm in from the corners (the board's own holes are about 1 mm) |
+| - | 3.2 mm (1/8 in) drill bit | Mounting holes in the header board (its own holes are about 1 mm): back pair 3 mm from the sides and 3.5 mm from the back, front pair 9 mm from the sides and 4 mm from the front. The main board needs no drilling |
 
 The button comes with its own nut. Stack-ups: an M3 x 8 through a 1.6 mm board
 leaves 6.4 mm of thread for a 5 mm insert in a deeper hole (8 to 9 mm); through
 the back plate (2.2 mm under the counterbore) it leaves 5.8 mm in the bosses'
-6 mm holes. The board standoffs and header posts went from 6 to 8 mm across so
+6 mm holes. The header posts went from 6 to 8 mm across so
 each insert has 1.75 mm of wall; the wider posts come 1 mm closer to the probe
 header and plugs, which still clear them by 1.7 mm.
 
@@ -319,7 +330,7 @@ header and plugs, which still clear them by 1.7 mm.
 **Model.** `hardware/enclosure/build_enclosure.py` builds the whole design in a
 new Fusion document. It was rewritten so the model follows its parameters
 (Modify > Change Parameters): every sketch point is dimensioned from the sketch
-origin by an expression, and all 164 timeline features are healthy with every
+origin by an expression, and all 179 timeline features are healthy with every
 sketch fully constrained. Two limits, both noted in the script:
 - position dimensions keep their side of the center line or back plane, so a
   parameter can't move a feature across it;
@@ -357,8 +368,9 @@ To re-export after a change: run the build script in Fusion, export each
 printed component as 3MF into `print/`, then run `orient_3mf.py`.
 
 **Saved.** Fusion: "ESPlants Hub Enclosure" in Admin Project. Archive copy:
-`hardware/enclosure/esplants_hub_enclosure.f3d`. Both predate pass 8 (the new OLED
-mount) and pass 9; `build_enclosure.py` and the 3MF files are current.
+`hardware/enclosure/esplants_hub_enclosure.f3d`. The archive copy,
+`build_enclosure.py` and the 3MF files are current (pass 11); the Fusion cloud
+copy predates it.
 
 History: pass 1 (shapes), pass 2 (structure), pass 3 (OLED, sensors, button),
 pass 4 (header board, USB passage), pass 5 (cable clamp), pass 6 (cap screw),
@@ -366,7 +378,8 @@ pass 7 (button stand-ins), pass 8 (OLED mount from the test frame), pass 9
 (boss fills, inserts instead of self-tapping screws, OLED 5 mm lower), pass 10
 (back plate outline follows the pot's rim collar exactly, where it stuck out
 up to 0.4 mm before; louver posts turned square to the rim, they were 6 deg
-off); screenshots `hardware/enclosure/pass*_*.png`.
+off), pass 11 (main board changed to an uncut 50 x 70 on M2 screws; only the
+back plate changed); screenshots `hardware/enclosure/pass*_*.png`.
 
 ## Tolerance coupon (2026-12-16, updated 2026-12-17 for inserts)
 
@@ -378,8 +391,8 @@ each pair is the size in the model now.
 
 | Test | Holes | Prints like | Try | If the other size works better, set |
 |---|---|---|---|---|
-| M3 heat-set insert, vertical | 3.8 / 4.0 / 4.2, 8 mm posts | board standoffs, header posts, cap block | Insert goes in straight and flush, the post doesn't split | `insert_hole_d` |
-| M2 machine screw | 1.6 / 1.8, 5 mm posts | SHT31 post, VEML posts, clamp bar | An M2 x 4 screw cuts its thread, holds firm | `m2_pilot_d` |
+| M3 heat-set insert, vertical | 3.8 / 4.0 / 4.2, 8 mm posts | header posts, cap block | Insert goes in straight and flush, the post doesn't split | `insert_hole_d` |
+| M2 machine screw | 1.6 / 1.8, 5 mm posts | main board standoffs, SHT31 post, VEML posts, clamp bar | An M2 x 4 screw cuts its thread, holds firm | `m2_pilot_d` |
 | M2 clearance | 2.4, through | clamp screw holes | An M2 screw slides through | `m2_clear_d` |
 | M3 clearance | 3.4, through | back plate and cap holes | An M3 screw slides through | `screw_clear_d` |
 | Button | 11.6 / 11.8, through | soil cap | The button threads in, nut tightens flat | `button_d` |

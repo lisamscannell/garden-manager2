@@ -5,7 +5,7 @@ and tests every size the enclosure depends on, in the direction it prints in the
 real parts. Each hole has its current value from build_enclosure.py and a
 variant, with its size engraved beside it.
 
-Vertical holes (as in the board standoffs, header board posts, cap block, saucer
+Vertical holes (as in the header board posts, cap block, saucer
 and cap posts), 8 mm tall posts, holes 7 mm deep:
     M3 heat-set insert, 8 mm posts   3.8 / 4.0 (model) / 4.2
     M2 machine screw into the plastic, 5 mm posts   1.6 (model) / 1.8
