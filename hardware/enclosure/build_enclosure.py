@@ -45,7 +45,7 @@ PARAMS = [
     # openings
     ("cable_w", "46 mm", "Cable channel width: 3x16 probe header (41) plus room"),
     ("chan_w", "cable_w + 4 mm", "Saucer cable channel and clamp bar width: the bar runs 2.3 mm past each clamp screw (the pot's floor slot stays cable_w)"),
-    ("cable_d", "14 mm", "Cable channel depth from the back (room for the cable clamp)"),
+    ("cable_d", "15.5 mm", "Cable channel depth from the back: probe plugs plus the cable clamp; 0.9 mm short of the SHT31"),
     # soil cap
     ("cap_t", "3 mm", "Soil cap thickness"),
     ("cap_recess", "3 mm", "Soil cap sits this far below the rim top"),
@@ -117,11 +117,12 @@ PARAMS = [
     ("hdr_board_d", "21 mm", "Header board depth (back to front): 8 hole rows, the front one for the wires up to the main board"),
     ("hdr_board_y", "30 mm", "Header board underside height above the saucer's foot"),
     ("hdr_board_z0", "0.5 mm", "Header board back edge from the back plate"),
-    ("hdr_post_d", "8 mm", "Header board posts: 1.75 mm of wall around an M3 insert"),
-    ("hdr_post_back_x", "26 mm", "Back posts, left/right of center (outside the floor slot)"),
-    ("hdr_post_back_z", "4 mm", "Back posts from the back plate"),
-    ("hdr_post_front_x", "20 mm", "Front posts, left/right of center"),
-    ("hdr_post_front_z", "17.5 mm", "Front posts from the back plate (clear of the floor slot)"),
+    ("probe_z", "hdr_board_z0 + hdr_board_d / 2 - 1.27 mm", "Probe pins' middle row from the back plate (hole row 4 of 8); the cables and clamp line up with it"),
+    ("hdr_post_d", "7 mm", "Header board posts: 1.5 mm of wall around the M3 insert hole; wider would hang over the floor slot"),
+    ("hdr_post_back_x", "10.5 * 2.54 mm", "Back posts, left/right of center: on the board's hole columns 1 and 22"),
+    ("hdr_post_back_z", "hdr_board_z0 + hdr_board_d / 2 - 2.5 * 2.54 mm", "Back posts from the back plate: hole row 2 of 8"),
+    ("hdr_post_front_x", "10.5 * 2.54 mm", "Front posts, left/right of center: hole columns 1 and 22, outside the mux so the screws stay reachable"),
+    ("hdr_post_front_z", "hdr_board_z0 + hdr_board_d / 2 + 2.5 * 2.54 mm", "Front posts from the back plate: hole row 7 of 8 (clear of the floor slot)"),
     ("usb_w", "13 mm", "USB plug passage width (micro-USB plug about 11)"),
     ("usb_z1", "32 mm", "USB passage front edge from the back"),
     ("exit_h", "6 mm", "Cable exit notch in the back plate (shelf use: cables leave backwards, under the clamp)"),
@@ -135,7 +136,7 @@ PARAMS = [
     ("clamp_screw_x", "21.6 mm", "Clamp screws, left/right of center (beside the cable row)"),
     ("m2_clear_d", "2.4 mm", "M2 clearance hole"),
     ("m2_cbore_d", "4.5 mm", "M2 button head counterbore (head 3.5)"),
-    ("m2_cbore_depth", "1.5 mm", "M2 counterbore depth"),
+    ("m2_cbore_depth", "2.8 mm", "M2 counterbore depth: leaves 1.2 mm of plate, so an M2 x 16 gets 2.6 mm into the clamp bar"),
     # ---- soil cap screw ----
     ("cap_screw_x", "0 mm", "Cap screw, left/right (centered)"),
     ("cap_screw_z", "4 mm", "Cap screw from the back"),
@@ -822,7 +823,7 @@ def build_back(back, v):
     extrude(back, [sk.profiles.item(0)], "-(back_t + 1 mm)", CUT, "Cable Exit Notch", [body])
 
     # probe cable clamp: rib behind the cables, two M2 x 16 screws from outside
-    box(back, neg("clamp_rib_w / 2"), "clamp_y0", "-0.01 mm", "clamp_rib_w / 2", "clamp_y1", "cable_d / 2 - cable_t / 2",
+    box(back, neg("clamp_rib_w / 2"), "clamp_y0", "-0.01 mm", "clamp_rib_w / 2", "clamp_y1", "probe_z - cable_t / 2",
         JOIN, "Clamp Rib", [body])
     cym = "((clamp_y0 + clamp_y1) / 2)"
     for nm, d, depth, start in (("Clamp Screw Holes", "m2_clear_d", "-(back_t + 1 mm)", None),
@@ -843,7 +844,7 @@ def build_back(back, v):
 
 # ---------------------------------------------------------------- cable clamp bar
 def build_clamp(clamp):
-    zb = "(cable_d / 2 + cable_t / 2 + foam_t)"
+    zb = "(probe_z + cable_t / 2 + foam_t)"
     f = box(clamp, neg("chan_w / 2 - clamp_gap"), "clamp_y0", zb, "chan_w / 2 - clamp_gap", "clamp_y1", "cable_d - clamp_gap",
             NEW, "Clamp Bar")
     f.bodies.item(0).name = "Cable Clamp"
@@ -858,7 +859,7 @@ def build_clamp(clamp):
 def build_ref(ref, v):
     hb = "hdr_board_y"
     row = "(hdr_board_z0 + hdr_board_d / 2 + %g * 2.54 mm)"         # header board hole row n of 8 is at n - 4.5
-    pz0, pz1 = row % -1.5 + " - 3.8 mm", row % -1.5 + " + 3.8 mm"  # probe pins: rows 2 to 4
+    pz0, pz1 = "probe_z - 3.8 mm", "probe_z + 3.8 mm"              # probe pins: rows 3 to 5
     esp = "(standoff_h + 10.1 mm)"                                  # main board + female headers
     items = [
         ("Header Board", neg("hdr_board_w / 2"), hb, "hdr_board_z0", "hdr_board_w / 2", "%s + 1.6 mm" % hb, "hdr_board_z0 + hdr_board_d"),
@@ -866,7 +867,7 @@ def build_ref(ref, v):
         ("Probe Plugs", "-20.3 mm", "%s - 16.5 mm" % hb, pz0, "20.3 mm", "%s - 2.5 mm" % hb, pz1),
         ("Mux on Sockets", "-20.3 mm", "%s + 1.6 mm" % hb, row % -0.5 + " - 8.9 mm", "20.3 mm", "%s + 14.1 mm" % hb, row % -0.5 + " + 8.9 mm"),
         ("Harness Wires", "-10 mm", "%s + 1.6 mm" % hb, row % 3.5 + " - 0.8 mm", "9.7 mm", "board_y0", row % 3.5 + " + 0.8 mm"),
-        ("Probe Cables", "-20.3 mm", "0 mm", "cable_d / 2 - cable_t / 2", "20.3 mm", "%s - 16.5 mm" % hb, "cable_d / 2 + cable_t / 2"),
+        ("Probe Cables", "-20.3 mm", "0 mm", "probe_z - cable_t / 2", "20.3 mm", "%s - 16.5 mm" % hb, "probe_z + cable_t / 2"),
         ("Main Board", "board_x - board_w / 2", "board_y0", "standoff_h", "board_x + board_w / 2", "board_y0 + board_h", "standoff_h + 1.6 mm"),
         ("ESP32", "-14 mm", "board_y0 + 3.3 mm", esp, "14 mm", "board_y0 + 58.3 mm", "%s + 5.1 mm" % esp),
         ("USB Plug", "-5.5 mm", "board_y0 - 16.7 mm", "%s - 0.4 mm" % esp, "5.5 mm", "board_y0 + 2.8 mm", "%s + 6.6 mm" % esp),

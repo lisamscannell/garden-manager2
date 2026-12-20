@@ -7,12 +7,12 @@ variant, with its size engraved beside it.
 
 Vertical holes (as in the header board posts, cap block, saucer
 and cap posts), 8 mm tall posts, holes 7 mm deep:
-    M3 heat-set insert, 8 mm posts   3.8 / 4.0 (model) / 4.2
+    M3 heat-set insert, 7 mm posts (the pot's header board posts, the thinnest)   3.8 / 4.0 (model) / 4.2
     M2 machine screw into the plastic, 5 mm posts   1.6 (model) / 1.8
   through the plate
     M2 clearance 2.4 (model), M3 clearance 3.4 (model)
     button 11.6 (model) / 11.8
-Horizontal holes into a wall (as in the pot's and saucer's insert bosses and the
+Horizontal holes into the back of the wall, clear of the posts (as in the pot's and saucer's insert bosses and the
 OLED pilots, which print sideways because the pot prints upright):
     M3 heat-set insert 3.8 / 4.0 (model) / 4.2, 6 mm deep
     M2 machine screw (OLED) 1.6 (model) / 1.8, 3 mm deep
@@ -32,10 +32,10 @@ HOLE_Z = 8.0                        # horizontal hole centers above the bed
 POST_H, PILOT = 8.0, 7.0
 LABEL_H, LABEL_DEPTH = 3.5, 0.6
 
-POSTS = [(8, 8, 3.8), (20, 8, 4.0), (32, 8, 4.2), (44, 5, 1.6), (56, 5, 1.8)]   # x, post diameter, hole diameter
+POSTS = [(8, 7, 3.8), (20, 7, 4.0), (32, 7, 4.2), (44, 5, 1.6), (56, 5, 1.8)]   # x, post diameter, hole diameter
 THROUGH = [(68, 2.4), (80, 3.4), (95, 11.6), (110, 11.8)]                    # x, diameter
 WALL_HOLES = [(10, 3.8, 6), (24, 4.0, 6), (38, 4.2, 6), (52, 1.6, 3), (64, 1.8, 3)]   # x, diameter, depth
-POST_Y, LABEL_Y_FRONT, LABEL_Y_WALL = 10.0, 1.2, 16.5
+POST_Y, LABEL_Y_FRONT, LABEL_Y_WALL = 10.0, 1.2, 24.5
 
 
 def P(x, y, z=0.0):
@@ -138,22 +138,21 @@ def run(_context: str):
     sk = circles(comp, xy, [(x, POST_Y, 0, d) for x, d in THROUGH], "Through Holes")
     extrude(comp, [sk.profiles.item(i) for i in range(sk.profiles.count)], PLATE[2] + 1, CUT, "Through Holes", body)
 
-    # horizontal holes into the wall's front face
-    wf = plane_y(comp, WALL_Y0, "Wall Front")
+    # horizontal holes into the wall's back face, where the posts don't block the iron or the key
+    wb = plane_y(comp, PLATE[1], "Wall Back")
     for x, d, depth in WALL_HOLES:
-        sk = circles(comp, wf, [(x, WALL_Y0, HOLE_Z, d)], "Wall Hole %s" % fmt(d))
-        f = extrude(comp, [sk.profiles.item(0)], depth, CUT, "Wall Hole %s" % fmt(d), body)
-        # make sure it went into the wall (+Y); flip if the plane's normal points the other way
-        bb = body.boundingBox
-        if f.extentOne and body.pointContainment(P(x, WALL_Y0 + depth / 2, HOLE_Z)) == adsk.fusion.PointContainment.PointInsidePointContainment:
-            f.deleteMe()
-            extrude(comp, [sk.profiles.item(0)], -depth, CUT, "Wall Hole %s" % fmt(d), body)
+        sk = circles(comp, wb, [(x, PLATE[1], HOLE_Z, d)], "Wall Hole %s" % fmt(d))
+        extrude(comp, [sk.profiles.item(0)], -depth, CUT, "Wall Hole %s" % fmt(d), body)
+        inside = adsk.fusion.PointContainment.PointInsidePointContainment
+        assert body.pointContainment(P(x, PLATE[1] - depth + 0.2, HOLE_Z)) != inside, "wall hole %s is too shallow" % fmt(d)
+        assert body.pointContainment(P(x, PLATE[1] - depth - 0.2, HOLE_Z)) == inside, "wall hole %s is too deep" % fmt(d)
 
-    # engraved sizes on the plate's top face
+    # engraved sizes on the plate's top face, and on top of the wall for its holes
+    wtop = plane_z(comp, WALL_Z, "Wall Top")
     for x, d in [(x, d) for x, _, d in POSTS] + THROUGH:
         label(comp, top, PLATE[2], x, LABEL_Y_FRONT, fmt(d), body, "Label %s at %d" % (fmt(d), x))
     for x, d, _ in WALL_HOLES:
-        label(comp, top, PLATE[2], x, LABEL_Y_WALL, fmt(d), body, "Label %s at %d" % (fmt(d), x))
+        label(comp, wtop, WALL_Z, x, LABEL_Y_WALL, fmt(d), body, "Label %s at %d" % (fmt(d), x))
 
     bb = body.boundingBox
     print("coupon mm", [round(q / MM, 2) for q in (bb.minPoint.x, bb.minPoint.y, bb.minPoint.z, bb.maxPoint.x, bb.maxPoint.y, bb.maxPoint.z)],

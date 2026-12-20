@@ -57,11 +57,13 @@ cable channel with no bends inside the pot.
   whole: its corners reach 46 mm out, the pot's inside radius there is 37).
   Cut so 22 x 8 holes are left, centered; the 8th row, in front of the mux,
   takes the wires to the main board. Underside 30 mm above the saucer's foot (8 mm over
-  the pot floor), on four 8 mm posts with M3 heat-set inserts and M3 x 8 screws.
+  the pot floor), on four 7 mm posts with M3 heat-set inserts and M3 x 8 screws.
 - **Headers:** RC-receiver style, a 3 x 16 block (41 x 7.6 mm): each channel a
   column of signal, 3V3, GND; the 3V3 and GND rows are bus lines.
 - **Mux on the header board**, on its female sockets on the top side, its
-  C0-C15 row over the signal row. The 16 probe signals never leave this board;
+  C0-C15 row two rows behind the signal row (2026-12-19). The empty row between
+  is a pass-through: each probe's wire is soldered to its header pin on top,
+  goes down that hole and reaches the mux socket pin underneath. The 16 probe signals never leave this board;
   7 wires go straight up in front of the mux to the main board (SIG, S0 to S3, 3V3, GND; EN tied to GND
   here). The Plant Hub Build Sheet was updated to match (2026-12-16).
 - **Main board** now carries the ESP32, the two capacitors and the I2C
@@ -84,18 +86,19 @@ cable channel with no bends inside the pot.
 
 Reference boxes for every board, plug and sensor are in the model as a
 separate component, "Electronics (reference)" (not printed). With them, Fusion
-finds no overlaps. Tightest gaps: mux to header-board posts 1.6 mm, probe plugs
-to the slot and channel walls 1.7 mm, USB plug to the header board 2.2 mm,
+finds no overlaps. Tightest gaps: cable channel wall to the SHT31 0.9 mm, probe
+plugs to the slot and channel walls 2.0 mm, mux to header-board posts 3.3 mm, USB plug to the header board 2.2 mm,
 main board to the mux 2.6 mm.
 
 ## Probe cable clamp (2026-12-16)
 
 The servo plugs don't latch, so tugs on the cables are stopped below them:
 
-- The 16 flat cables hang in one row down the cable channel (now 14 mm deep).
+- The 16 flat cables hang in one row down the cable channel (now 15.5 mm deep;
+  the row sits 9.7 mm from the back, `probe_z`, in line with the probe pins).
 - A 40 mm rib on the inside of the back plate sits behind the row, 7 to
   12.5 mm above the foot.
-- A separate printed bar (49.4 x 5.5 x 4.2 mm) with a 1 mm foam or felt strip on
+- A separate printed bar (49.4 x 5.5 x 3.0 mm) with a 1 mm foam or felt strip on
   its back face sits in front of the row. Its screw holes sit just outside the
   cable row; the first print, 45.4 mm long, left only 0.3 mm of plastic
   between each hole and the bar's end and broke there. The saucer's cable
@@ -104,7 +107,8 @@ The servo plugs don't latch, so tugs on the cables are stopped below them:
   blocks and the back plate's matching screw holes moved 2 mm outward with it.
 - Two M2 x 16 button head screws, driven from outside the back plate just
   beside the cable row into 1.6 mm holes in the bar (they cut their own
-  thread), pull the bar back and pinch the cables.
+  thread), pull the bar back and pinch the cables. Their counterbores are
+  2.8 mm deep so the screws get 2.6 mm into the bar.
 - The shelf exit notch in the back plate is now 6 mm tall, below the clamp.
 - Changing a probe: loosen the two screws from behind, swap it from below,
   tighten.
@@ -280,7 +284,7 @@ The ones that set the overall shape:
 | `rim_h`, `rim_out` | 22, 4 | Rim band and how far it stands proud |
 | `saucer_h`, `saucer_r` | 20, 46 | Sensor pod |
 | `blade_n`, `blade_depth`, `blade_drop` | 3, 4, 4 | Louver count, depth and slope (45 deg) |
-| `cable_w`, `cable_d` | 46, 14 | Cable channel at the back of the saucer |
+| `cable_w`, `cable_d` | 46, 15.5 | Cable channel at the back of the saucer |
 
 Overall: 104 wide, 138 tall, 52 deep plus the 4 mm back plate.
 
@@ -316,14 +320,14 @@ printed hole (fine for small boards that rarely come off).
 | - | Thin foam or felt strip, about 45 x 5 mm, 1.5 mm thick | Probe cable clamp |
 | - | Hot glue | Seal the SHT31 wire hole in the pot floor |
 | - | Soldering iron tip or insert tool | Setting the heat-set inserts |
-| - | 3.2 mm (1/8 in) drill bit | Mounting holes in the header board (its own holes are about 1 mm): back pair 3 mm from the sides and 3.5 mm from the back, front pair 9 mm from the sides and 4 mm from the front. The main board needs no drilling |
+| - | 3.2 mm (1/8 in) drill bit | Mounting holes in the header board (its own holes are about 1 mm): enlarge the grid holes at columns 1 and 22, rows 2 and 7, before cutting the short ends off (only 0.7 mm of board is left beside each one). The main board needs no drilling |
 
 The button comes with its own nut. Stack-ups: an M3 x 8 through a 1.6 mm board
 leaves 6.4 mm of thread for a 5 mm insert in a deeper hole (8 to 9 mm); through
 the back plate (2.2 mm under the counterbore) it leaves 5.8 mm in the bosses'
-6 mm holes. The header posts went from 6 to 8 mm across so
-each insert has 1.75 mm of wall; the wider posts come 1 mm closer to the probe
-header and plugs, which still clear them by 1.7 mm.
+6 mm holes. The header posts are 7 mm across: 1.5 mm of wall around
+each 4.0 mm insert hole, and just clear of the floor slot's edge (8 mm hung over
+it by 0.3 mm).
 
 ## Status (2026-12-16): ready for test prints
 
@@ -361,7 +365,7 @@ turned onto their print faces by `hardware/enclosure/orient_3mf.py`:
 | `esplants_hub_saucer.3mf` | upright on its floor | 92 x 46 x 20 |
 | `esplants_hub_soil_cap.3mf` | top face down | 99.4 x 49.7 x 5 |
 | `esplants_hub_back_plate.3mf` | outer face down | 104 x 138 x 18 |
-| `esplants_hub_cable_clamp.3mf` | on its back face | 49.4 x 5.5 x 4.2 |
+| `esplants_hub_cable_clamp.3mf` | on its back face | 49.4 x 5.5 x 3.0 |
 | `esplants_hub_oled_frame.3mf` | front face down (OLED test frame, not part of the enclosure) | 31.9 x 32.4 x 5.4 |
 
 To re-export after a change: run the build script in Fusion, export each
@@ -369,7 +373,7 @@ printed component as 3MF into `print/`, then run `orient_3mf.py`.
 
 **Saved.** Fusion: "ESPlants Hub Enclosure" in Admin Project. Archive copy:
 `hardware/enclosure/esplants_hub_enclosure.f3d`. The archive copy,
-`build_enclosure.py` and the 3MF files are current (pass 11); the Fusion cloud
+`build_enclosure.py` and the 3MF files are current (pass 12); the Fusion cloud
 copy predates it.
 
 History: pass 1 (shapes), pass 2 (structure), pass 3 (OLED, sensors, button),
@@ -379,9 +383,11 @@ pass 7 (button stand-ins), pass 8 (OLED mount from the test frame), pass 9
 (back plate outline follows the pot's rim collar exactly, where it stuck out
 up to 0.4 mm before; louver posts turned square to the rim, they were 6 deg
 off), pass 11 (main board changed to an uncut 50 x 70 on M2 screws; only the
-back plate changed); screenshots `hardware/enclosure/pass*_*.png`.
+back plate changed), pass 12 (probe pins one row forward for the pass-through
+row; pot, saucer, back plate and clamp changed, header posts moved onto
+the board's hole grid, clear of the mux); screenshots `hardware/enclosure/pass*_*.png`.
 
-## Tolerance coupon (2026-12-16, updated 2026-12-17 for inserts)
+## Tolerance coupon (2026-12-16, updated 2026-12-17 for inserts, 2026-12-19 for the 7 mm header posts)
 
 `hardware/enclosure/print/esplants_hub_tolerance_coupon.3mf` (built by
 `hardware/enclosure/build_coupon.py`): a 120 x 31 mm strip, 13 mm tall at its
@@ -391,13 +397,13 @@ each pair is the size in the model now.
 
 | Test | Holes | Prints like | Try | If the other size works better, set |
 |---|---|---|---|---|
-| M3 heat-set insert, vertical | 3.8 / 4.0 / 4.2, 8 mm posts | header posts, cap block | Insert goes in straight and flush, the post doesn't split | `insert_hole_d` |
+| M3 heat-set insert, vertical | 3.8 / 4.0 / 4.2, 7 mm posts | header posts, cap block | Insert goes in straight and flush, the post doesn't split | `insert_hole_d` |
 | M2 machine screw | 1.6 / 1.8, 5 mm posts | main board standoffs, SHT31 post, VEML posts, clamp bar | An M2 x 4 screw cuts its thread, holds firm | `m2_pilot_d` |
 | M2 clearance | 2.4, through | clamp screw holes | An M2 screw slides through | `m2_clear_d` |
 | M3 clearance | 3.4, through | back plate and cap holes | An M3 screw slides through | `screw_clear_d` |
 | Button | 11.6 / 11.8, through | soil cap | The button threads in, nut tightens flat | `button_d` |
-| M3 heat-set insert, sideways | 3.8 / 4.0 / 4.2, into the wall | pot and saucer bosses | Insert goes in straight and flush, no bulge | `insert_hole_d` |
-| M2 machine screw, sideways | 1.6 / 1.8, into the wall | OLED holes | An M2 x 4 screw | `m2_pilot_d` (OLED shares it) |
+| M3 heat-set insert, sideways | 3.8 / 4.0 / 4.2, into the back of the wall | pot and saucer bosses | Insert goes in straight and flush, no bulge | `insert_hole_d` |
+| M2 machine screw, sideways | 1.6 / 1.8, into the back of the wall | OLED holes | An M2 x 4 screw | `m2_pilot_d` (OLED shares it) |
 
 Changing a value: edit it in `PARAMS` in `build_enclosure.py` (or Change
 Parameters in the saved Fusion model), rebuild, re-export, and run
