@@ -7,7 +7,7 @@
 #define FIRMWARE_VERSION "0.1.0"
 
 // 1 = made-up readings (no sensors needed), 0 = the real mux and I2C sensors.
-#define SIMULATE 1
+#define SIMULATE 0
 #define NUM_CHANNELS 16
 
 // How often a full reading is taken and uploaded. 15 minutes in real use;

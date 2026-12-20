@@ -57,7 +57,11 @@ void loop() {
   if (now >= nextRead) {
     Reading r = takeReading(now);
     bufferReading(r);
-    Serial.printf("Reading: lux %.0f, %.1f C, %.0f%% RH, ch0 %d mV\n", r.lux, r.tempC, r.rh, r.mv[0]);
+    Serial.printf("Reading: lux %.1f, %.1f C, %.0f%% RH", r.lux, r.tempC, r.rh);
+    for (int ch = 0; ch < NUM_CHANNELS; ch++) {
+      if (r.mv[ch] >= 0) Serial.printf(", C%d %d mV", ch, r.mv[ch]);
+    }
+    Serial.println();
     noteLive(uploadBuffered());
     // Line readings up on the clock (:00, :15, :30, :45), like the simulator
     nextRead = (now / READ_INTERVAL_S + 1) * READ_INTERVAL_S;

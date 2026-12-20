@@ -29,7 +29,7 @@ One ESP32 hub per cluster of plants, not one microcontroller per plant. Each hub
 |---|---|---|
 | 3V3 | Mux VCC, all probe VCC, sensor VIN, OLED VCC | 100 µF electrolytic from 3V3 to GND |
 | GND | Mux GND, Mux EN, all probe GND, sensors, OLED, button | EN tied low = mux always on |
-| GPIO34 | Mux SIG | Must be ADC1, since ADC2 is unusable with WiFi on. 100 nF from SIG to GND |
+| GPIO34 | Mux SIG | Must be ADC1, since ADC2 is unusable with WiFi on. 100 nF from SIG to GND is optional: left out, since readings were steady without it (ESP-022). Never a bigger electrolytic, which smears the channels together |
 | GPIO25/26/27/14 | Mux S0/S1/S2/S3 | Avoids GPIO16/17, which WROVER modules use internally |
 | GPIO21 / GPIO22 | I2C SDA / SCL | Shared by light sensor, temp/RH sensor and OLED |
 | GPIO33 | Wake button to GND | INPUT_PULLUP |

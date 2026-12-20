@@ -333,3 +333,20 @@ Same format as `.context/DECISIONS.md`. Fold these in when handing the feature o
 - Partition table `min_spiffs.csv`: 1.875 MB per program slot (55% used), still two slots so updates over WiFi stay possible later, and the saved-WiFi area is at the same address, so WiFi setup survived the switch.
 
 **Consequences**: (+) The production hub is ready to point at `https://garden.mikechuck.com` once the server code is deployed. (-) If Let's Encrypt ever moves to roots beyond these four, `certs.h` needs updating before the hub can connect.
+
+---
+
+## ESP-022: Reading the real sensors
+
+**Date**: 2026-12-20
+**Status**: Accepted
+
+**Context**: With the parts on a breadboard, empty mux channels didn't read as "nothing": they float, picking up mains hum or a fading copy of the channel before. Uploading those would create probes that don't exist.
+
+**Decision**:
+- `readMoisture` averages over one 60 Hz mains cycle and also measures the noise. A channel counts as having a probe only between 500 and 3,100 mV with noise under 40 mV. Over 23 scans the probe had 5 to 8 mV of noise; the empty channel right after it, the only one above 500 mV, had 297 to 700.
+- No capacitor on the mux's SIG pin: one probe was steady to within 10 mV without it.
+- Light: gain 1/8, measured again at gain 2 in a dim room, both at 100 ms, with Vishay's correction above 1,000 lux. Lux per count comes from Vishay's current application note (0.0042 at the most sensitive setting); Adafruit's library still has the older 0.0036, which reads about 14% low.
+- Both I2C sensors are read directly, without adding libraries.
+
+**Consequences**: (+) Unused channels stay out of the app, and an unplugged probe goes missing instead of reporting nonsense. (-) A probe stuck at 3.3 V (miswired or faulty) also just goes missing.

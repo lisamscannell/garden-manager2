@@ -15,7 +15,7 @@ kept apart from her `.context/` until the hand-over (plan step 8).
 
 ## Status
 
-**Last updated**: 2026-12-16
+**Last updated**: 2026-12-20
 
 Done:
 - Server: schema, `POST /api/telemetry` (with `HUB_KEY`), plants / hubs / sensors / readings routes, calibration, watering detection, analytics with unit tests
@@ -46,22 +46,26 @@ Done:
 - Hub WiFi setup (ESP-018): with no saved WiFi the hub opens an `ESPlants-<hubId>` setup network (WiFiManager); the Hubs page walks through it. Tested from a phone on the dev board; the wake-button path (GPIO33) is untested until the button is wired.
 - Remove a hub: "Remove hub" next to Save when renaming a hub (`DELETE /api/hubs/:id`). Deletes its probes, readings and health history; its plants stay, unassigned. Handy for testing setup from scratch: a hub that's still plugged in comes back within a minute as new.
 
-- Hub screen (ESP-019): a home page (light, humidity, temperature), a hub page (ID, firmware, IP, WiFi) and the plant pages (moisture bars, thirstiest first, four to a page). Press wakes it on home and steps through pages; holding switches between info and plants. It turns off after 30 s. Startup and WiFi setup show full-screen messages (setup shows the network to join). With no display attached, frames go to serial and `firmware/tools/oled-viewer.html` draws them in Chrome. Tested with the viewer and the real button on the dev board; not yet on a real OLED.
+- Hub screen (ESP-019): a home page (light, humidity, temperature), a hub page (ID, firmware, IP, WiFi) and the plant pages (moisture bars, thirstiest first, four to a page). Press wakes it on home and steps through pages; holding switches between info and plants. It turns off after 30 s. Startup and WiFi setup show full-screen messages (setup shows the network to join). With no display attached, frames go to serial and `firmware/tools/oled-viewer.html` draws them in Chrome. Tested with the viewer and the real button on the dev board; since checked on a real OLED.
 - Startup on weak WiFi (ESP-020): WiFi power saving off, 3 join attempts before setup opens, the server's clock as a fallback for internet time, and a watchdog that rejoins WiFi when nothing gets through (30 s at startup, 3 minutes while running).
 
 - Hub enclosure (2026-12-16, branch `esplants-enclosure`): a half flowerpot on a louvered saucer, built in Fusion from `hardware/enclosure/build_enclosure.py`, with 3MF print files in `hardware/enclosure/print/`. Brief, parts, extra hardware and open items in `ENCLOSURE.md`. The mux moved to a small header board on the pot floor; the Plant Hub Build Sheet's wiring and shopping list were updated to match.
 
 - HTTPS and more room (ESP-021): `SERVER_URL` starting with `https://` makes the hub use HTTPS, checked against Let's Encrypt's roots in `firmware/include/certs.h`. Tested on the dev board against production (`https://garden.mikechuck.com`, which answered "Cannot POST /api/telemetry" because that route isn't deployed yet), with the clock unset, and refused by a non-Let's Encrypt site. The `min_spiffs` partition gives the program 1.875 MB (55% used).
 
+- Real sensor code (`sensors_real.cpp`, ESP-022), now the default (`SIMULATE 0`). Run on the breadboard with the real OLED, button, VEML7700, SHT31-D, mux and one probe: about 2,750 mV dry and 1,044 mV in water (the water dip was measured with a separate test program). Readings and live mode reach the app on the dev server. Not yet tested: the other probes, all 16 channels in use at once.
+
 Next:
-1. Real sensor code (`sensors_real.cpp`) written against the datasheets: the ordered sensors are a VEML7700 (light) and an SHT31-D (temp/RH)
+1. Calibrate and bench-test each probe
 2. Polish: CSV export link (the server route exists); °F/°C setting undecided
-3. Hardware bring-up when parts arrive (check the screen on a real OLED); test print the enclosure (tolerance coupon first, see `ENCLOSURE.md`)
+3. Solder the boards (mux EN must go to GND); test print the enclosure (tolerance coupon first, see `ENCLOSURE.md`)
 4. Deploy (with Dad): server code, `HUB_KEY` in PM2, then flash the hub with `SERVER_URL "https://garden.mikechuck.com"` and the production key
 5. Six test plants (Basil, Fiddle Leaf Fig, Aloe, Rosemary, Bird of Paradise, Mint) sit on hub-2's probes in the dev database for the screen; delete them when done
 
+Later: firmware updates over WiFi, fetched from Garden Manager (download behind the hub key, fall back to the old version if the new one can't connect). Best added before the hub is installed: the first version with it has to go on over USB.
+
 Open items:
-- Parts: ordered 2026-12-04; sensors, mux, probes and cables delivered; the OLED shipped 2026-12-09. Enclosure hardware (inserts, screws) is listed in `ENCLOSURE.md` and not bought yet.
+- Parts: ordered 2026-12-04; sensors, mux, probes, cables and the OLED have arrived. Enclosure hardware (inserts, screws) is listed in `ENCLOSURE.md` and not bought yet.
 - `server/garden.db` is tracked in Lisa's repo despite `.gitignore`; never commit it from here.
 
 ## Running it
