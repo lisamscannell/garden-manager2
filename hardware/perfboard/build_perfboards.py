@@ -48,7 +48,7 @@ header = {
 # ---------------------------------------------------------------- main board
 LEFT = ["3V3", "EN", "36", "39", "34", "35", "32", "33", "25", "26", "27", "14", "12", "GND", "13", "9", "10", "11", "5V"]
 RIGHT = ["GND", "23", "22", "TX", "RX", "21", "GND", "19", "18", "5", "17", "16", "4", "0", "2", "15", "8", "7", "6"]
-ESP_TOP, EL, ER = 6, 4, 14                                    # first pin's row, left and right pin columns
+ESP_TOP, EL, ER = 6, 5, 14                                    # first pin's row, left and right pin columns
 L = {p: ESP_TOP + i for i, p in enumerate(LEFT)}
 R = {"22": 8, "21": 11, "GND": 12}
 assert all(RIGHT[r - ESP_TOP] == p for p, r in R.items())
@@ -288,10 +288,10 @@ def draw_main():
             v.box((EL, 4), (ER, 25), 14, "none", "#2f6fd6", "3 4")
             v.box((EL, 6), (EL, 24), 12, "#dfe8f7")
             v.box((ER, 6), (ER, 24), 12, "#dfe8f7")
-            v.text(v.at((9, 5))[0], v.at((9, 5))[1], "antenna end", 13, fill="#2f6fd6")
-            v.text(v.at((9, 14))[0], v.at((9, 14))[1], "ESP32 DevKit (38-pin)", 16, fill="#2f6fd6", weight=700)
-            v.text(v.at((9, 15))[0], v.at((9, 15))[1], "on two 1 x 19 female sockets", 13, fill="#2f6fd6")
-            v.text(v.at((9, 24))[0], v.at((9, 24))[1], "USB end", 13, fill="#2f6fd6")
+            v.text(v.x + b["w"] / 2 * v.k, v.at((9, 5))[1], "antenna end", 13, fill="#2f6fd6")
+            v.text(v.x + b["w"] / 2 * v.k, v.at((9, 14))[1], "ESP32 DevKit (38-pin)", 16, fill="#2f6fd6", weight=700)
+            v.text(v.x + b["w"] / 2 * v.k, v.at((9, 15))[1], "on two 1 x 19 female sockets", 13, fill="#2f6fd6")
+            v.text(v.x + b["w"] / 2 * v.k, v.at((9, 24))[1], "USB end", 13, fill="#2f6fd6")
         for ln in b["links"]:
             v.link(*ln)
         for names, c, d in ((LEFT, EL, 1), (RIGHT, ER, -1)):
@@ -335,7 +335,7 @@ def draw_main():
         "# I2C junction (right side)", "One row per device, left to right: GND, SDA, SCL, 3V3.", "Match wires to the names printed on each sensor and",
         "the OLED, not to the pin order: theirs differs.", "3V3 goes to VIN on the sensors, VCC on the OLED.", "SDA = GPIO21, SCL = GPIO22."])
     notes += lines(910, 1060, [
-        "# Before soldering", "Check your ESP32's labels against this pin order,", "and that its two pin rows are 10 holes (25.4 mm) apart.",
+        "# Before soldering", "Check your ESP32's labels against this pin order,", "and that its two pin rows are 9 holes (22.9 mm) apart.",
         "No cutting or drilling: M2 x 8 screws in its own holes.", "Keep the GND bus off the ESP32 pins beside it.", "All links are underneath; none of them cross.", "The left and right GND join inside the ESP32 board."])
     svg(b["file"], 1660, 1270, "Main board: 50 x 70 mm, 18 x 24 holes", "Stands upright behind the OLED, USB end down.", views + [key(1290, 1060)], notes)
 

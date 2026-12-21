@@ -74,10 +74,9 @@ PARAMS = [
     ("ledge_w", "2 mm", "Soil cap ledge width (45 deg underside)"),
     ("board_w", "50 mm", "Main protoboard width (50 x 70 board, used uncut)"),
     ("board_h", "70 mm", "Main protoboard height"),
-    ("board_x", "1.27 mm", "Main protoboard center, right of center: 18 hole columns put the ESP32 half a hole off the board's center"),
     ("board_y0", "46.7 mm", "Main protoboard bottom edge: clears the header board and mux"),
     ("board_hole_inset", "2 mm", "Main protoboard corner hole from each edge (its own 2 mm holes)"),
-    ("standoff_d", "5 mm", "Main board standoff diameter: M2 x 8 screws cut their own thread; wider would enter the left keyhole pocket"),
+    ("standoff_d", "5 mm", "Main board standoff diameter: M2 x 8 screws cut their own thread; 8 mm would reach the keyhole pockets"),
     ("standoff_h", "14 mm", "Main board standoffs: put the ESP32 USB plug in front of the header board"),
     # ---- OLED: layout from the test frame (build_oled_frame.py), settled by test prints ----
     ("oled_glass_w", "26.7 mm", "OLED glass width (common 0.96 in panel)"),
@@ -808,11 +807,10 @@ def build_back(back, v):
 
     # main board standoffs
     sbx = "(board_w / 2 - board_hole_inset)"
-    sbxs = ("board_x + %s" % sbx, "board_x - %s" % sbx)
     sby = ["board_y0 + board_hole_inset", "board_y0 + board_h - board_hole_inset"]
     for nm, d, op in (("Board Standoffs", "standoff_d", JOIN), ("Standoff Pilots", "m2_pilot_d", CUT)):
         sk = new_sketch(back, xy, nm)
-        for x in sbxs:
+        for x in (sbx, neg(sbx)):
             for y in sby:
                 circle(sk, (x, y, None), d)
         extrude(back, all_profiles(sk), "standoff_h", op, nm, [body])
@@ -868,8 +866,8 @@ def build_ref(ref, v):
         ("Mux on Sockets", "-20.3 mm", "%s + 1.6 mm" % hb, row % -0.5 + " - 8.9 mm", "20.3 mm", "%s + 14.1 mm" % hb, row % -0.5 + " + 8.9 mm"),
         ("Harness Wires", "-10 mm", "%s + 1.6 mm" % hb, row % 3.5 + " - 0.8 mm", "9.7 mm", "board_y0", row % 3.5 + " + 0.8 mm"),
         ("Probe Cables", "-20.3 mm", "0 mm", "probe_z - cable_t / 2", "20.3 mm", "%s - 16.5 mm" % hb, "probe_z + cable_t / 2"),
-        ("Main Board", "board_x - board_w / 2", "board_y0", "standoff_h", "board_x + board_w / 2", "board_y0 + board_h", "standoff_h + 1.6 mm"),
-        ("ESP32", "-14 mm", "board_y0 + 3.3 mm", esp, "14 mm", "board_y0 + 58.3 mm", "%s + 5.1 mm" % esp),
+        ("Main Board", neg("board_w / 2"), "board_y0", "standoff_h", "board_w / 2", "board_y0 + board_h", "standoff_h + 1.6 mm"),
+        ("ESP32", "-13 mm", "board_y0 + 3.3 mm", esp, "13 mm", "board_y0 + 58.3 mm", "%s + 5.1 mm" % esp),
         ("USB Plug", "-5.5 mm", "board_y0 - 16.7 mm", "%s - 0.4 mm" % esp, "5.5 mm", "board_y0 + 2.8 mm", "%s + 6.6 mm" % esp),
         ("SHT31", "sht_x - 6.25 mm", "wall + sht_post_h", "sht_z - 5.6 mm", "sht_x + 6.25 mm", "wall + sht_post_h + 1.6 mm", "sht_z + 5.6 mm"),
         ("OLED Board", "-13.65 mm", "%s - 13.9 mm" % PCY, "%s - 1.6 mm" % OLED_ZB, "13.65 mm", "%s + 13.9 mm" % PCY, OLED_ZB),

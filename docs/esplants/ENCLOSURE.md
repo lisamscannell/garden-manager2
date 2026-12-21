@@ -70,10 +70,9 @@ cable channel with no bends inside the pot.
   junction: a 50 x 70 mm board (18 x 24 holes), used uncut on its own 2 mm
   corner holes (2026-12-19; it was a 60 x 70 cut). Bottom edge 46.7 mm up, on
   14 mm standoffs so the ESP32 sits forward and its USB plug drops in front of
-  the header board. The board sits 1.27 mm right of center (`board_x`): with 18
-  columns the ESP32 is half a hole off the board's center, and this keeps its
-  USB plug over the passage. The standoffs are 5 mm across; 8 mm ones would
-  enter the left keyhole pocket.
+  the header board. The ESP32's pin rows are 9 holes (22.9 mm) apart, so it sits
+  centered on the 18 columns and over the USB passage. The standoffs are 5 mm across; 8 mm ones would
+  reach the keyhole pockets.
 - **Soldering layouts**, hole by hole: `hardware/perfboard/header_board.svg` and
   `main_board.svg`, drawn by `build_perfboards.py` there.
 - **USB cable:** a 13 mm wide passage reaches forward from the cable channel
@@ -132,7 +131,7 @@ plate's screws stay put. Screenshot: `hardware/enclosure/pass6_cap_screws_top.pn
 
 | Part (as ordered) | Size (mm) | Notes |
 |---|---|---|
-| ESP32 DevKit, 38-pin (already owned) | 55 x 28 *est.* | Boards vary (51.5 to 55 long; 25.4 or 28 wide). USB end at the bottom |
+| ESP32 DevKit, 38-pin (already owned) | 55 x 26 *est.* | Pin rows 9 holes (22.9 mm) apart (2026-12-20). Length varies, 51.5 to 55. USB end at the bottom |
 | DORHEA CD74HC4067 breakout | 40.6 x 17.8 (confirmed) | On the header board |
 | Probe header block, 3 x 16 male pins | 41 x 7.6, pins 8.5 tall | Under the header board, through the pot floor slot |
 | YXQ servo extension plug (female) | about 8 x 2.5 x 14 *est.* | No latch: the cable clamp takes tugs |
@@ -373,7 +372,7 @@ printed component as 3MF into `print/`, then run `orient_3mf.py`.
 
 **Saved.** Fusion: "ESPlants Hub Enclosure" in Admin Project. Archive copy:
 `hardware/enclosure/esplants_hub_enclosure.f3d`. The archive copy,
-`build_enclosure.py` and the 3MF files are current (pass 12); the Fusion cloud
+`build_enclosure.py` and the 3MF files are current (pass 13); the Fusion cloud
 copy predates it.
 
 History: pass 1 (shapes), pass 2 (structure), pass 3 (OLED, sensors, button),
@@ -385,7 +384,8 @@ up to 0.4 mm before; louver posts turned square to the rim, they were 6 deg
 off), pass 11 (main board changed to an uncut 50 x 70 on M2 screws; only the
 back plate changed), pass 12 (probe pins one row forward for the pass-through
 row; pot, saucer, back plate and clamp changed, header posts moved onto
-the board's hole grid, clear of the mux); screenshots `hardware/enclosure/pass*_*.png`.
+the board's hole grid, clear of the mux), pass 13 (main board centered for the
+narrower ESP32; only the back plate changed); screenshots `hardware/enclosure/pass*_*.png`.
 
 ## Tolerance coupon (2026-12-16, updated 2026-12-17 for inserts, 2026-12-19 for the 7 mm header posts)
 
