@@ -145,20 +145,27 @@ static void appendNumber(String &s, const char *key, float v, int decimals) {
   s += ",\"" + String(key) + "\":" + String(v, decimals);
 }
 
-// HTTPS when SERVER_URL is https:// (production), checked against the
+// The preferred address, then the optional backup (see secrets.example.h)
+#ifndef SERVER_URL_BACKUP
+#define SERVER_URL_BACKUP ""
+#endif
+static const char *const SERVERS[] = {SERVER_URL, SERVER_URL_BACKUP};
+static int server = 0;  // the one in use
+
+// HTTPS when the address is https:// (production), checked against the
 // Let's Encrypt roots; plain HTTP for the dev server on the LAN. The hub key
 // travels in a header, so it must never go to the internet unencrypted.
-static const bool SECURE = strncmp(SERVER_URL, "https://", 8) == 0;
 static WiFiClientSecure secureClient;
 static WiFiClient plainClient;
 
-// Posts one body. Returns liveUntil from the reply, or -1 on any failure.
-static long post(const String &body) {
+// Posts one body to one address. Returns liveUntil from the reply, or -1 on any failure.
+static long postTo(const char *url, const String &body) {
   if (WiFi.status() != WL_CONNECTED) return -1;
-  if (SECURE) secureClient.setCACert(LETS_ENCRYPT_ROOTS);
+  const bool secure = strncmp(url, "https://", 8) == 0;
+  if (secure) secureClient.setCACert(LETS_ENCRYPT_ROOTS);
   HTTPClient http;
   http.setTimeout(15000);
-  http.begin(SECURE ? (WiFiClient &)secureClient : plainClient, SERVER_URL "/api/telemetry");
+  http.begin(secure ? (WiFiClient &)secureClient : plainClient, String(url) + "/api/telemetry");
   http.addHeader("Content-Type", "application/json");
   http.addHeader("X-Hub-Key", HUB_KEY);
   int code = http.POST(body);
@@ -167,7 +174,7 @@ static long post(const String &body) {
   String reply = code > 0 ? http.getString() : http.errorToString(code);
   http.end();
   if (code != 200) {
-    Serial.printf("Upload failed (%d): %s\n", code, reply.c_str());
+    Serial.printf("Upload to %s failed (%d): %s\n", url, code, reply.c_str());
     return -1;
   }
   lastGotThroughMs = millis();
@@ -199,6 +206,15 @@ static long post(const String &body) {
   return doc["liveUntil"] | 0L;
 }
 
+// Posts to the address in use and, if that fails, to the other one, which is
+// then used until the next reading (uploadBuffered goes back to the first).
+static long post(const String &body) {
+  long liveUntil = postTo(SERVERS[server], body);
+  if (liveUntil >= 0 || !*SERVERS[1]) return liveUntil;
+  server = 1 - server;
+  return postTo(SERVERS[server], body);
+}
+
 uint32_t lastContact() { return lastContactTs; }
 
 static String header() {
@@ -207,6 +223,7 @@ static String header() {
 
 long uploadBuffered() {
   if (bufCount == 0) return checkIn();
+  server = 0;  // every 15 minutes, see if the preferred address works (again)
   String body = header();
   body.reserve(bufCount * (NUM_CHANNELS * 20 + 70) + 200);
   body += "\"readings\":[";

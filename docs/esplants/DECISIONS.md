@@ -365,3 +365,16 @@ Same format as `.context/DECISIONS.md`. Fold these in when handing the feature o
 - The reply carries `plants` on uploads with readings, and on the first check-in after a plant, profile, probe, hub name or care event changes (`hubs.screenStale`). Otherwise it's left out, and the hub keeps the list it has. No firmware change.
 
 **Consequences**: (+) Measured on Turso with 30 days of history and 8 plants: a check-in reads 3 rows, an upload or a plant list refresh about 28,000. (+) Changes still reach the screen within a minute. (-) An open Houseplants page rereads the history too, so it refreshes every 5 minutes instead of every minute.
+
+---
+
+## ESP-024: The hub can have a backup address
+
+**Date**: 2026-12-23
+**Status**: Accepted
+
+**Context**: The new site is tested at `garden.xanderscannell.com` before `garden.mikechuck.com` moves to it, and changing the hub's address means flashing it over USB.
+
+**Decision**: `secrets.h` can also set `SERVER_URL_BACKUP`. When an upload to one address fails (no connection, bad certificate, or any reply but 200), the hub sends it to the other and stays there until the next 15-minute reading, when it tries `SERVER_URL` first again.
+
+**Consequences**: (+) Until the switchover, `garden.mikechuck.com` answers 404 and uploads go to the test address; once it serves the new app, the hub moves over by itself within 15 minutes. (-) The hub key is sent to both addresses, so both must be ours.

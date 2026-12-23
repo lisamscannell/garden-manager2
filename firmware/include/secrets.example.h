@@ -12,3 +12,8 @@
 // Production: the https:// address Garden Manager is served at. The hub then
 // uses HTTPS and only accepts a Let's Encrypt certificate (certs.h).
 #define SERVER_URL "http://192.168.0.172:3001"
+
+// Optional: a second address, used while the first one doesn't accept uploads.
+// The hub tries the first again with every 15-minute reading. The hub key is
+// sent to both, so both must be yours.
+// #define SERVER_URL_BACKUP "https://..."
