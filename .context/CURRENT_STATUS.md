@@ -26,7 +26,7 @@
 
 ## In Progress
 
-- **Move from DigitalOcean to Vercel + Turso** (branch `turso`, ADR-005 and ESP-023). Done: new database client, live probe mode in the database, lighter hub check-ins. Next: Vercel setup (`/api` routing, page refreshes, production-only database credentials), then switch over with a fresh copy of the production database.
+- **Move from DigitalOcean to Vercel + Turso** (branch `turso`, ADR-005 and ESP-023). Done: new database client, live probe mode in the database, lighter hub check-ins, `vercel.json`; tested against the real Turso database. Next: first Vercel deployment, point the domain at it, then switch over with a fresh copy of the production database.
 
 - **ESPlants (houseplant telemetry)**: tracked separately in `docs/esplants/`. Start with `docs/esplants/README.md`. Merge its notes into `.context/` when handing the feature over.
 

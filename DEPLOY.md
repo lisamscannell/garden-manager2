@@ -1,5 +1,18 @@
 # Deploying Garden Manager
 
+## Vercel + Turso (where the app is moving)
+
+`vercel.json` holds the setup: Vite builds the frontend, and every `/api` request runs `api/index.js`, which is the Express app. It runs in Ohio (`cle1`), next to the Turso database.
+
+Set these in the Vercel project, for the **Production** environment only, so preview sites can't change real data:
+
+- `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`: from the Turso dashboard
+- `HUB_KEY`: the same value as in the hub's `firmware/include/secrets.h`
+
+After changing tables in `server/migrate.js`, put the Turso values in `.env` and run `npm run migrate`. Vercel doesn't run it.
+
+The rest of this page is the older DigitalOcean setup.
+
 ## How it works in production
 
 The React frontend is built locally on your PC and uploaded to the server. Nginx serves the static frontend directly and proxies `/api` requests to Express running on port 3001. PM2 keeps Express running.

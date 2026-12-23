@@ -1191,7 +1191,11 @@ app.delete("/api/hubs/:id", async (req, res) => {
   res.json({ ok: true });
 });
 
-// Nginx serves the frontend in production — Express only handles /api routes
+// Something else serves the frontend: Vite in development, Vercel or Nginx in
+// production. Express only handles /api routes.
 
 const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`));
+// Vercel passes requests to the exported app itself, so it needs no port
+if (!process.env.VERCEL) app.listen(PORT, () => console.log(`API running on http://localhost:${PORT}`));
+
+export default app;

@@ -364,4 +364,4 @@ Same format as `.context/DECISIONS.md`. Fold these in when handing the feature o
 - Live samples go in their own table, `live_samples`, and `hubs.liveUntil` holds the session's end. Starting or stopping a session clears that hub's samples. They still never enter `moisture_readings`.
 - The reply carries `plants` on uploads with readings, and on the first check-in after a plant, profile, probe, hub name or care event changes (`hubs.screenStale`). Otherwise it's left out, and the hub keeps the list it has. No firmware change.
 
-**Consequences**: (+) Roughly 15 times fewer rows read by the hub, by estimate; check Turso's usage page after launch. (+) Changes still reach the screen within a minute. (-) An open Houseplants page still rereads the history every minute.
+**Consequences**: (+) Measured on Turso with 30 days of history and 8 plants: a check-in reads 3 rows, an upload or a plant list refresh about 28,000. (+) Changes still reach the screen within a minute. (-) An open Houseplants page rereads the history too, so it refreshes every 5 minutes instead of every minute.

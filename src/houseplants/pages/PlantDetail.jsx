@@ -54,7 +54,7 @@ function PlantDetail() {
       })
       .catch(e => setError(e.message))
   }, [id, days])
-  usePolling(load, 60_000)
+  usePolling(load, 5 * 60_000)
 
   async function logWatering() {
     setLogging(true)

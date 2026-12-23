@@ -25,6 +25,9 @@ server/garden.db
 *.sln
 *.sw?
 
+# Vercel CLI link and build output
+.vercel
+
 # Local secrets (HUB_KEY for the plant hub)
 .env
 

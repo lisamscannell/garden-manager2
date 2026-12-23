@@ -4,6 +4,9 @@ import { fileURLToPath } from 'url'
 // Production uses a hosted Turso database (set TURSO_DATABASE_URL and
 // TURSO_AUTH_TOKEN). Without them, as in development, it's the local file
 // server/garden.db. The tables are created by migrate.js.
+// Vercel has no local file to fall back on. Preview sites stop here on purpose,
+// because only the live site is given the database address.
+if (process.env.VERCEL && !process.env.TURSO_DATABASE_URL) throw new Error('TURSO_DATABASE_URL is not set')
 const client = createClient({
   url: process.env.TURSO_DATABASE_URL || 'file:' + fileURLToPath(new URL('garden.db', import.meta.url)).replaceAll('\\', '/'),
   authToken: process.env.TURSO_AUTH_TOKEN,
