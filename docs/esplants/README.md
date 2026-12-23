@@ -59,7 +59,7 @@ Done:
 Next:
 1. Calibrate each probe
 2. Polish: CSV export link (the server route exists); °F/°C setting undecided
-3. Solder the boards (mux EN must go to GND); test print the enclosure (tolerance coupon first, see `ENCLOSURE.md`)
+3. Solder the boards (mux EN must go to GND); print the enclosure (hole sizes are set from test prints, see `ENCLOSURE.md`)
 4. Deploy (with Dad): server code, `HUB_KEY` in PM2, then flash the hub with `SERVER_URL "https://garden.mikechuck.com"` and the production key
 5. Six test plants (Basil, Fiddle Leaf Fig, Aloe, Rosemary, Bird of Paradise, Mint) sit on hub-2's probes in the dev database for the screen; delete them when done
 

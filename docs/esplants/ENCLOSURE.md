@@ -105,7 +105,7 @@ The servo plugs don't latch, so tugs on the cables are stopped below them:
   (`cable_w`, 46 mm) so the bar runs 2.3 mm past each hole; the saucer's insert
   blocks and the back plate's matching screw holes moved 2 mm outward with it.
 - Two M2 x 16 button head screws, driven from outside the back plate just
-  beside the cable row into 1.6 mm holes in the bar (they cut their own
+  beside the cable row into 1.8 mm holes in the bar (they cut their own
   thread), pull the bar back and pinch the cables. Their counterbores are
   2.8 mm deep so the screws get 2.6 mm into the bar.
 - The shelf exit notch in the back plate is now 6 mm tall, below the clamp.
@@ -120,7 +120,7 @@ solid lies on either screw path.
 
 One M3 x 8 button head screw holds the soil cap: down through a
 counterbored hole on the center line, 4 mm from the back, into an 8 x 8 x
-10 mm block on the back plate's inner face, into an M3 heat-set insert (4.0 mm
+10 mm block on the back plate's inner face, into an M3 heat-set insert (4.2 mm
 hole). A square block rather than a round
 boss so it prints cleanly with the back plate lying flat. The light window and
 button sit either side of it; the block is 11.5 mm from the VEML7700 board and
@@ -140,7 +140,7 @@ plate's screws stay put. Screenshot: `hardware/enclosure/pass6_cap_screws_top.pn
 | Teyleten SHT31-D breakout | about 12.5 x 11.2 (photo) | In the louvered saucer |
 | Main protoboard | 50 x 70, 18 x 24 holes | Uncut; 2 mm mounting holes 2 mm in from the corners |
 | Header protoboard | 30 x 70 | Cut to 58 x 21 (22 x 8 holes) |
-| Wake button | panel mount, 11.2 mm thread | Owned; 11.6 mm hole in the soil cap |
+| Wake button | panel mount, 11.7 mm thread | Owned; 12.2 mm hole in the soil cap |
 | 100 uF electrolytic | 6.3 dia x 11 *est.* | Lies flat on the board |
 
 ## Breakout boards, from a photo (2026-12-15; hole spacings rounded to 35 and 11 mm)
@@ -173,7 +173,7 @@ just above and below the glass. Now a flat pad inside the wall carries:
   plus a 14 mm slot (`oled_slot_w`) up and down through the pad's edges for
   the ribbon (bottom) and the pins (top), the pin slot 0.5 mm deeper
   (`oled_pin_slot_extra`);
-- four corner seats with 1.6 mm M2 holes, 3 mm deep, at the board's holes:
+- four corner seats with 1.8 mm M2 holes, 3 mm deep, at the board's holes:
   M2 x 4 button head screws through the board cut their own thread (an M2
   insert can't fit: it would leave about 0.1 mm beside the glass band). Skin left in front of the pilots:
   1.9 mm (lower pair), 1.6 mm (upper);
@@ -249,8 +249,8 @@ The same layout is now in the pot (see Mounting above).
 
 ## Button
 
-A panel-mount momentary push button (11.2 mm thread, threaded body 16.5 mm
-deep, both measured) through an 11.6 mm hole in the soil cap. It sits 25 mm
+A panel-mount momentary push button (11.7 mm thread, threaded body 16.5 mm
+deep, both measured) through a 12.2 mm hole in the soil cap. It sits 25 mm
 right of center and 25 mm from the back, not on the center line: there, its
 solder lugs and wires would land on the OLED's board and header pins, which
 sit right below the front of the cap (the threaded body alone cleared the OLED
@@ -305,15 +305,15 @@ Everything comes from two kits already owned: Kadrick heat-set inserts (M2 to
 M5) and Fgruh hex socket button head screws (M2 to M5, with nuts and washers).
 Full sizes and counts: `fusion-modeling-agent/local-data/Hardware_Inventory.md`.
 There are no self-tapping screws and nothing in M2.5, so every M3 screw goes
-into a heat-set insert and every M2 screw cuts its own thread in a 1.6 mm
+into a heat-set insert and every M2 screw cuts its own thread in a 1.8 mm
 printed hole (fine for small boards that rarely come off).
 
 | Qty | Part | Where |
 |---|---|---|
-| 11 | M3 x 5 heat-set inserts (4.5 mm top, 3.9 mm bottom; 4.0 mm holes) | Pot bosses (4), saucer bosses (2), header board posts (4), cap screw block (1) |
+| 11 | M3 x 5 heat-set inserts (4.5 mm top, 3.9 mm bottom; 4.2 mm holes) | Pot bosses (4), saucer bosses (2), header board posts (4), cap screw block (1) |
 | 11 | M3 x 8 button head screws | Back plate into the pot and saucer (6; heads in 1.8 mm counterbores), header board (4), soil cap (1) |
 | 7 | M2 x 4 button head screws | OLED (4, 3 mm holes), SHT31 (1), VEML7700 (2; its 2.5 mm holes take M2) |
-| 4 | M2 x 8 button head screws | Main board, into 1.6 mm holes in its standoffs |
+| 4 | M2 x 8 button head screws | Main board, into 1.8 mm holes in its standoffs |
 | 2 | M2 x 16 button head screws | Probe cable clamp, from outside the back plate (2.4 mm holes, 4.5 mm counterbores) |
 | 2 | Wall screws (head under 8 mm, shank under 4 mm, e.g. #6 pan head) and anchors | Keyholes, wall mounting only |
 | - | Thin foam or felt strip, about 45 x 5 mm, 1.5 mm thick | Probe cable clamp |
@@ -324,8 +324,8 @@ printed hole (fine for small boards that rarely come off).
 The button comes with its own nut. Stack-ups: an M3 x 8 through a 1.6 mm board
 leaves 6.4 mm of thread for a 5 mm insert in a deeper hole (8 to 9 mm); through
 the back plate (2.2 mm under the counterbore) it leaves 5.8 mm in the bosses'
-6 mm holes. The header posts are 7 mm across: 1.5 mm of wall around
-each 4.0 mm insert hole, and just clear of the floor slot's edge (8 mm hung over
+6 mm holes. The header posts are 7 mm across: 1.4 mm of wall around
+each 4.2 mm insert hole, and just clear of the floor slot's edge (8 mm hung over
 it by 0.3 mm).
 
 ## Status (2026-12-16): ready for test prints
@@ -372,7 +372,7 @@ printed component as 3MF into `print/`, then run `orient_3mf.py`.
 
 **Saved.** Fusion: "ESPlants Hub Enclosure" in Admin Project. Archive copy:
 `hardware/enclosure/esplants_hub_enclosure.f3d`. The archive copy,
-`build_enclosure.py` and the 3MF files are current (pass 13); the Fusion cloud
+`build_enclosure.py` and the 3MF files are current (pass 14); the Fusion cloud
 copy predates it.
 
 History: pass 1 (shapes), pass 2 (structure), pass 3 (OLED, sensors, button),
@@ -385,15 +385,23 @@ off), pass 11 (main board changed to an uncut 50 x 70 on M2 screws; only the
 back plate changed), pass 12 (probe pins one row forward for the pass-through
 row; pot, saucer, back plate and clamp changed, header posts moved onto
 the board's hole grid, clear of the mux), pass 13 (main board centered for the
-narrower ESP32; only the back plate changed); screenshots `hardware/enclosure/pass*_*.png`.
+narrower ESP32; only the back plate changed), pass 14 (tested hole sizes: inserts 4.2, M2 1.8,
+button 12.2; all five parts changed); screenshots `hardware/enclosure/pass*_*.png`.
 
 ## Tolerance coupon (2026-12-16, updated 2026-12-17 for inserts, 2026-12-19 for the 7 mm header posts)
 
 `hardware/enclosure/print/esplants_hub_tolerance_coupon.3mf` (built by
 `hardware/enclosure/build_coupon.py`): a 120 x 31 mm strip, 13 mm tall at its
 back wall, printed flat with no supports. Print it in the same material and
-settings as the enclosure. Every hole is engraved with its size; the first of
-each pair is the size in the model now.
+settings as the enclosure. Every hole is engraved with its size.
+
+**Results (2026-12-23):** 4.2 is best for the M3 inserts and 1.8 for the M2
+screws (both were 0.2 smaller in the model; now set in `build_enclosure.py`).
+The 2.4 and 3.4 clearance holes work as they are. The button is too tight in
+11.6, 11.8, 11.9 and 12.0; 12.2 is best, from a second test print
+(`print/esplants_hub_button_test.3mf`, made by `build_button_test.py`, with 12.2
+and 12.4), and is now set too. All three are in the pass 14 print
+files.
 
 | Test | Holes | Prints like | Try | If the other size works better, set |
 |---|---|---|---|---|
@@ -415,10 +423,7 @@ Parameters in the saved Fusion model), rebuild, re-export, and run
    be 4.54 mm if that's right.
 2. The button's solder lugs plus wire below its threaded body: assumed 6 mm;
    more than about 9 mm reaches the main board's top edge.
-3. The insert hole size: 4.0 mm is a starting value for the Kadrick M3 inserts
-   (no datasheet hole size); the coupon tests 3.8 to 4.2.
-4. Print the tolerance coupon and apply what it shows (see above).
-5. The fusion-modeling skill's Validation Checklist was not run as a formal
+3. The fusion-modeling skill's Validation Checklist was not run as a formal
    pass; the checks done are listed under Status.
-6. The ESP32's real length: the OLED's pin connectors clear its top end by
+4. The ESP32's real length: the OLED's pin connectors clear its top end by
    0.8 mm on the model's 55 mm estimate (see OLED).
