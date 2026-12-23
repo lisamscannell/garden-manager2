@@ -64,7 +64,7 @@ Same format as `.context/DECISIONS.md`. Fold these in when handing the feature o
 ## ESP-005: Live probe mode is in memory, driven by check-ins
 
 **Date**: 2026-12-03
-**Status**: Accepted
+**Status**: Accepted; the samples are now in the database, not in memory (ESP-023)
 
 **Context**: The Gaggiuino-style live view (raw mV every couple of seconds) needs the hub to switch to fast sampling on request. The hub can't receive incoming connections behind home NAT, so it has to ask.
 
@@ -350,3 +350,18 @@ Same format as `.context/DECISIONS.md`. Fold these in when handing the feature o
 - Both I2C sensors are read directly, without adding libraries.
 
 **Consequences**: (+) Unused channels stay out of the app, and an unplugged probe goes missing instead of reporting nonsense. (-) A probe stuck at 3.3 V (miswired or faulty) also just goes missing.
+
+---
+
+## ESP-023: Live samples in the database, and lighter check-ins
+
+**Date**: 2026-12-23
+**Status**: Accepted
+
+**Context**: On Vercel, the hub and the app may reach different copies of the server, so live samples can't sit in one copy's memory. Turso's free plan also counts rows read (500 million a month), and every one-minute check-in reread 30 days of history for the hub's screen: about 2.5 billion rows a month for 16 probes.
+
+**Decision**:
+- Live samples go in their own table, `live_samples`, and `hubs.liveUntil` holds the session's end. Starting or stopping a session clears that hub's samples. They still never enter `moisture_readings`.
+- The reply carries `plants` on uploads with readings, and on the first check-in after a plant, profile, probe, hub name or care event changes (`hubs.screenStale`). Otherwise it's left out, and the hub keeps the list it has. No firmware change.
+
+**Consequences**: (+) Roughly 15 times fewer rows read by the hub, by estimate; check Turso's usage page after launch. (+) Changes still reach the screen within a minute. (-) An open Houseplants page still rereads the history every minute.

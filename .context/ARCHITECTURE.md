@@ -9,9 +9,9 @@ Browser (React SPA)
     │  fetch('/api/...')
     ▼
 Express API (server/index.js :3001)
-    │  better-sqlite3
+    │  @libsql/client
     ▼
-SQLite (server/garden.db)
+SQLite: server/garden.db in development, a hosted Turso database when TURSO_DATABASE_URL is set
 ```
 
 localStorage is used as a fast read cache for frost dates and zip code (written on save, read on startup). The canonical source is SQLite.
@@ -43,10 +43,11 @@ localStorage is used as a fast read cache for frost dates and zip code (written 
 ### Backend — Express REST API
 
 **Purpose**: Data persistence, business logic
-**Tech stack**: Express 5, Node.js (ESM), better-sqlite3
+**Tech stack**: Express 5, Node.js (ESM), @libsql/client
 **Key files**:
 - `server/index.js` — all route handlers
-- `server/db.js` — database connection and schema migrations
+- `server/db.js`: database connection and the `all` / `get` / `run` / `batch` helpers (all need `await`)
+- `server/migrate.js`: creates tables and columns; run by `npm run dev`, `npm start` and `npm run migrate`
 
 **Endpoints**:
 | Method | Path | Purpose |
@@ -71,7 +72,7 @@ localStorage is used as a fast read cache for frost dates and zip code (written 
 ### Database — SQLite
 
 **Purpose**: Persistent storage
-**Tech stack**: better-sqlite3, SQLite file at `server/garden.db`
+**Tech stack**: SQLite through @libsql/client: the file `server/garden.db`, or Turso (ADR-005)
 **Schema**:
 
 ```sql
@@ -106,7 +107,7 @@ settings (key PK, value)
 |-----------|---------|---------|
 | react-router-dom | Client-side routing | v7 |
 | express | REST API server | v5 |
-| better-sqlite3 | Synchronous SQLite driver | v12 |
+| @libsql/client | SQLite driver for local files and Turso | v0.18 |
 | concurrently | Run Vite + Express together in dev | v9 |
 | wttr.in | Weather data (external API, no key needed) | — |
 | open-meteo archive | Historical precipitation (external API) | — |

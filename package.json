@@ -4,16 +4,17 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "concurrently -n vite,api -c cyan,green \"vite --host\" \"node --env-file-if-exists=.env server/index.js\"",
+    "dev": "npm run migrate && concurrently -n vite,api -c cyan,green \"vite --host\" \"node --env-file-if-exists=.env server/index.js\"",
     "build": "vite build",
-    "start": "NODE_ENV=production node server/index.js",
+    "start": "NODE_ENV=production node server/migrate.js && NODE_ENV=production node server/index.js",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "node --test server/*.test.js src/houseplants/**/*.test.js",
-    "sim": "node --env-file-if-exists=.env scripts/simulate-hub.js"
+    "sim": "node --env-file-if-exists=.env scripts/simulate-hub.js",
+    "migrate": "node --env-file-if-exists=.env server/migrate.js"
   },
   "dependencies": {
-    "better-sqlite3": "^12.8.0",
+    "@libsql/client": "^0.18.0",
     "cors": "^2.8.6",
     "express": "^5.2.1",
     "react": "^19.2.4",

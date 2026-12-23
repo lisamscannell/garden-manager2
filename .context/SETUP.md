@@ -51,11 +51,11 @@ npm run lint
 
 ## Common Issues
 
-### "Cannot find module better-sqlite3"
+### "Cannot find module @libsql/client"
 **Fix**: Run `npm install` — native module may need to be rebuilt for your Node version.
 
 ### Port already in use
 **Fix**: Kill the process on port 3001 or 5173, or set `PORT=xxxx` env var before `npm run dev`.
 
 ### garden.db not found / empty data
-**Fix**: The DB file is at `server/garden.db` and is created automatically by `server/db.js` on startup. If data is missing, the tables may have been recreated — `db.js` uses `CREATE TABLE IF NOT EXISTS` so existing data is preserved on restarts.
+**Fix**: The DB file is at `server/garden.db` and is created automatically by `server/migrate.js`, which `npm run dev` runs first. If data is missing, the tables may have been recreated — `migrate.js` uses `CREATE TABLE IF NOT EXISTS` so existing data is preserved on restarts.

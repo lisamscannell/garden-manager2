@@ -97,6 +97,31 @@ Store frost dates as `MM-DD` (e.g. `"05-10"`). When used for date math, append t
 
 ---
 
+## ADR-005: Turso-compatible database client
+
+**Date**: 2026-12-23
+**Status**: Accepted (replaces the better-sqlite3 part of ADR-001)
+
+**Context**:
+The app is moving to Vercel so Lisa can own it. Vercel can't keep a SQLite file between requests, so the data has to live in a hosted database.
+
+**Decision**:
+Use `@libsql/client` everywhere. It opens the local file in development and a hosted Turso database when `TURSO_DATABASE_URL` is set. The schema moved from `db.js` to `migrate.js`, so it isn't re-checked every time Vercel starts the server.
+
+**Rationale**:
+- Turso is SQLite-based, so the SQL stayed the same. Postgres would have needed rewritten SQL and quoted camelCase columns.
+- One client in both places means development runs the same code as production.
+
+**Consequences**:
+- (+) Development still needs no database setup
+- (-) Every database call needs `await`
+- (-) Writes that belong together go through `db.batch([...])`, which can't read a result halfway
+- The client saves NULL for a missing `@name` value, where better-sqlite3 refused. `statement()` in `db.js` keeps refusing.
+
+**Relevant code**: `server/db.js`, `server/migrate.js`, `server/api.test.js`
+
+---
+
 <!-- Copy the template above for each new decision.
-     Number sequentially: ADR-005, ADR-006, etc.
+     Number sequentially: ADR-006, ADR-007, etc.
      When a decision is reversed, set Status to "Superseded by ADR-XXX" -->

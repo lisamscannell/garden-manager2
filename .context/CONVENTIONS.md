@@ -64,7 +64,8 @@ src/
 
 server/
   index.js        # All Express routes
-  db.js           # DB connection + schema
+  db.js           # DB connection + query helpers (always await them)
+  migrate.js      # Schema: tables and columns
   garden.db       # SQLite data file
 ```
 

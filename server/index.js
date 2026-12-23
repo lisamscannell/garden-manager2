@@ -20,7 +20,7 @@ import {
   toPctSeries,
   vpdBandFromRh,
 } from "./analytics.js";
-import db from "./db.js";
+import db, { statement } from "./db.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -38,17 +38,15 @@ function fromRow(row) {
 }
 
 // GET all seeds
-app.get("/api/seeds", (req, res) => {
-  const rows = db
-    .prepare("SELECT * FROM seeds ORDER BY plantType, variety")
-    .all();
+app.get("/api/seeds", async (req, res) => {
+  const rows = await db.all("SELECT * FROM seeds ORDER BY plantType, variety");
   res.json(rows.map(fromRow));
 });
 
 // POST a new seed
-app.post("/api/seeds", (req, res) => {
+app.post("/api/seeds", async (req, res) => {
   const seed = req.body;
-  db.prepare(
+  await db.run(
     `
     INSERT INTO seeds (
       id, plantType, category, seasons, variety, status, dateAdded, vendor,
@@ -62,16 +60,15 @@ app.post("/api/seeds", (req, res) => {
       @successionWeeks, @anticipatedHeight, @recommendedSpacing, @hrsSun, @notes, @skipYear
     )
   `,
-  ).run(toRow(seed));
-  res.json(
-    fromRow(db.prepare("SELECT * FROM seeds WHERE id = ?").get(seed.id)),
+    toRow(seed),
   );
+  res.json(fromRow(await db.get("SELECT * FROM seeds WHERE id = ?", seed.id)));
 });
 
 // PUT (update) an existing seed
-app.put("/api/seeds/:id", (req, res) => {
+app.put("/api/seeds/:id", async (req, res) => {
   const seed = { ...req.body, id: req.params.id };
-  db.prepare(
+  await db.run(
     `
     UPDATE seeds SET
       plantType = @plantType, category = @category, seasons = @seasons,
@@ -85,70 +82,62 @@ app.put("/api/seeds/:id", (req, res) => {
       skipYear = @skipYear
     WHERE id = @id
   `,
-  ).run(toRow(seed));
-  res.json(
-    fromRow(db.prepare("SELECT * FROM seeds WHERE id = ?").get(seed.id)),
+    toRow(seed),
   );
+  res.json(fromRow(await db.get("SELECT * FROM seeds WHERE id = ?", seed.id)));
 });
 
 // DELETE a seed
-app.delete("/api/seeds/:id", (req, res) => {
-  db.prepare("DELETE FROM seeds WHERE id = ?").run(req.params.id);
+app.delete("/api/seeds/:id", async (req, res) => {
+  await db.run("DELETE FROM seeds WHERE id = ?", req.params.id);
   res.json({ ok: true });
 });
 
 // ── Sowing Events ─────────────────────────────────────────────────────────────
 
 // Generate event ID: YYMMDD-{seed rowid}-{count within year for this seed}
-function generateEventId(seedId, actualSowDate, plannedSowDate) {
-  const d =
-    actualSowDate || plannedSowDate || new Date().toISOString().split("T")[0];
+async function generateEventId(seedId, actualSowDate, plannedSowDate) {
+  const d = actualSowDate || plannedSowDate || new Date().toISOString().split("T")[0];
   const datePart = d.slice(2, 4) + d.slice(5, 7) + d.slice(8, 10);
-  const seedRowId =
-    db.prepare("SELECT rowid FROM seeds WHERE id = ?").get(seedId)?.rowid ??
-    seedId;
+  const seedRowId = (await db.get("SELECT rowid FROM seeds WHERE id = ?", seedId))?.rowid ?? seedId;
   const year = d.slice(0, 4);
-  const { n } = db
-    .prepare(
-      `SELECT COUNT(*) as n FROM sowing_events WHERE seedId = ?
+  const { n } = await db.get(
+    `SELECT COUNT(*) as n FROM sowing_events WHERE seedId = ?
      AND COALESCE(actualSowDate, plannedSowDate) BETWEEN ? AND ?`,
-    )
-    .get(seedId, `${year}-01-01`, `${year}-12-31`);
+    seedId,
+    `${year}-01-01`,
+    `${year}-12-31`,
+  );
   return `${datePart}-${seedRowId}-${n + 1}`;
 }
 
 // GET all sowing events (joined with seed variety for display)
-app.get("/api/sowing-events", (req, res) => {
-  const rows = db
-    .prepare(
-      `
+app.get("/api/sowing-events", async (req, res) => {
+  const rows = await db.all(`
     SELECT se.*, s.variety, s.plantType, s.maturityDays, s.category
     FROM sowing_events se
     JOIN seeds s ON se.seedId = s.id
     ORDER BY se.actualSowDate DESC
-  `,
-    )
-    .all();
+  `);
   res.json(rows);
 });
 
 // GET sowing events for a specific seed
-app.get("/api/sowing-events/seed/:seedId", (req, res) => {
-  const rows = db
-    .prepare(
-      `SELECT se.*, s.maturityDays, s.category FROM sowing_events se
+app.get("/api/sowing-events/seed/:seedId", async (req, res) => {
+  const rows = await db.all(
+    `SELECT se.*, s.maturityDays, s.category FROM sowing_events se
        JOIN seeds s ON se.seedId = s.id
        WHERE se.seedId = ? ORDER BY se.actualSowDate DESC`,
-    )
-    .all(req.params.seedId);
+    req.params.seedId,
+  );
   res.json(rows);
 });
 
 // POST a new sowing event
-app.post("/api/sowing-events", (req, res) => {
+app.post("/api/sowing-events", async (req, res) => {
   const evt = req.body;
-  const id = generateEventId(evt.seedId, evt.actualSowDate, evt.plannedSowDate);
-  db.prepare(
+  const id = await generateEventId(evt.seedId, evt.actualSowDate, evt.plannedSowDate);
+  await db.run(
     `
     INSERT INTO sowing_events
       (id, seedId, plannedSowDate, actualSowDate, emergenceDate, transplantDate,
@@ -157,14 +146,15 @@ app.post("/api/sowing-events", (req, res) => {
       (@id, @seedId, @plannedSowDate, @actualSowDate, @emergenceDate, @transplantDate,
        @sowingMethod, @sowingContainer, @sowingStatus, @notes)
   `,
-  ).run({ ...evt, id });
-  res.json(db.prepare("SELECT * FROM sowing_events WHERE id = ?").get(id));
+    { ...evt, id },
+  );
+  res.json(await db.get("SELECT * FROM sowing_events WHERE id = ?", id));
 });
 
 // PUT (update) a sowing event — id never changes after creation
-app.put("/api/sowing-events/:id", (req, res) => {
+app.put("/api/sowing-events/:id", async (req, res) => {
   const evt = { ...req.body, id: req.params.id };
-  db.prepare(
+  await db.run(
     `
     UPDATE sowing_events SET
       plannedSowDate = @plannedSowDate, actualSowDate = @actualSowDate,
@@ -173,83 +163,79 @@ app.put("/api/sowing-events/:id", (req, res) => {
       sowingStatus = @sowingStatus, notes = @notes
     WHERE id = @id
   `,
-  ).run(evt);
-  res.json(db.prepare("SELECT * FROM sowing_events WHERE id = ?").get(evt.id));
+    evt,
+  );
+  res.json(await db.get("SELECT * FROM sowing_events WHERE id = ?", evt.id));
 });
 
 // ── Settings ───────────────────────────────────────────────────────────────────
 
 // GET all settings as a flat object { key: value, ... }
-app.get("/api/settings", (req, res) => {
-  const rows = db.prepare("SELECT key, value FROM settings").all();
+app.get("/api/settings", async (req, res) => {
+  const rows = await db.all("SELECT key, value FROM settings");
   const obj = Object.fromEntries(rows.map((r) => [r.key, r.value]));
   res.json(obj);
 });
 
 // PUT one or more settings — body is { key: value, ... }
-app.put("/api/settings", (req, res) => {
-  const upsert = db.prepare(
-    "INSERT INTO settings (key, value) VALUES (@key, @value) ON CONFLICT(key) DO UPDATE SET value = @value",
-  );
-  const saveAll = db.transaction((entries) => {
-    for (const [key, value] of entries) upsert.run({ key, value });
-  });
-  saveAll(Object.entries(req.body));
+app.put("/api/settings", async (req, res) => {
+  const upsert =
+    "INSERT INTO settings (key, value) VALUES (@key, @value) ON CONFLICT(key) DO UPDATE SET value = @value";
+  await db.batch(Object.entries(req.body).map(([key, value]) => statement(upsert, { key, value })));
   res.json({ ok: true });
 });
 
 // ── Tasks ──────────────────────────────────────────────────────────────────────
 
 // GET all pending tasks, joined with seed info for display
-app.get("/api/tasks", (req, res) => {
-  const rows = db
-    .prepare(
-      `
+app.get("/api/tasks", async (req, res) => {
+  const rows = await db.all(`
     SELECT t.*, s.variety, s.plantType
     FROM tasks t
     JOIN sowing_events se ON t.sowingEventId = se.id
     JOIN seeds s ON se.seedId = s.id
     WHERE t.status = 'Pending'
     ORDER BY t.dueDate ASC
-  `,
-    )
-    .all();
+  `);
   res.json(rows);
 });
 
 // GET tasks for a specific sowing event
-app.get("/api/tasks/sowing/:sowingEventId", (req, res) => {
-  const rows = db
-    .prepare("SELECT * FROM tasks WHERE sowingEventId = ? ORDER BY dueDate ASC")
-    .all(req.params.sowingEventId);
+app.get("/api/tasks/sowing/:sowingEventId", async (req, res) => {
+  const rows = await db.all(
+    "SELECT * FROM tasks WHERE sowingEventId = ? ORDER BY dueDate ASC",
+    req.params.sowingEventId,
+  );
   res.json(rows);
 });
 
 // POST a new task
-app.post("/api/tasks", (req, res) => {
+app.post("/api/tasks", async (req, res) => {
   const task = req.body;
   const id = `task-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-  db.prepare(
+  await db.run(
     `
     INSERT INTO tasks (id, sowingEventId, category, description, notes, dueDate, status)
     VALUES (@id, @sowingEventId, @category, @description, @notes, @dueDate, @status)
   `,
-  ).run({ ...task, id, status: task.status ?? "Pending" });
-  res.json(db.prepare("SELECT * FROM tasks WHERE id = ?").get(id));
+    { ...task, id, status: task.status ?? "Pending" },
+  );
+  res.json(await db.get("SELECT * FROM tasks WHERE id = ?", id));
 });
 
 // PUT (update) a task
-app.put("/api/tasks/:id", (req, res) => {
+app.put("/api/tasks/:id", async (req, res) => {
   const task = { ...req.body, id: req.params.id };
-  db.prepare(
+  await db.run(
     `
     UPDATE tasks SET
       category = @category, description = @description,
       notes = @notes, dueDate = @dueDate, status = @status
     WHERE id = @id
   `,
-  ).run(task);
-  res.json(db.prepare("SELECT * FROM tasks WHERE id = ?").get(task.id));
+    task,
+  );
+  res.json(await db.get("SELECT * FROM tasks WHERE id = ?", task.id));
 });
 
 // ── Houseplant telemetry ───────────────────────────────────────────────────────
@@ -257,45 +243,54 @@ app.put("/api/tasks/:id", (req, res) => {
 // for the Houseplants pages. The math lives in analytics.js.
 
 const nowTs = () => Math.floor(Date.now() / 1000);
-const newId = (prefix) =>
-  `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+const newId = (prefix) => `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 const sensorIdFor = (hubId, ch) => `${hubId}-ch${String(ch).padStart(2, "0")}`;
 const isCalibrated = (s) => s.dryMv != null && s.wetMv != null && s.dryMv !== s.wetMv;
-const inRange = (v, lo, hi) =>
-  typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
+const inRange = (v, lo, hi) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
 
 // Calibrated, smoothed moisture % for one sensor from fromTs onward.
-function loadSeries(sensor, fromTs) {
-  const rows = db
-    .prepare("SELECT ts, mv FROM moisture_readings WHERE sensorId = ? AND ts >= ? ORDER BY ts")
-    .all(sensor.id, fromTs);
+async function loadSeries(sensor, fromTs) {
+  const rows = await db.all(
+    "SELECT ts, mv FROM moisture_readings WHERE sensorId = ? AND ts >= ? ORDER BY ts",
+    sensor.id,
+    fromTs,
+  );
   return toPctSeries(rows, sensor);
 }
 
-// Looks for new waterings in this sensor's readings since fromTs and records them.
-function detectWatering(sensor, fromTs) {
-  if (!sensor.plantId || !isCalibrated(sensor)) return;
+// Statements that record the waterings found in this sensor's readings since
+// fromTs. redo: ignore the ones detected before, because they're being replaced.
+async function wateringInserts(sensor, fromTs, redo = false) {
+  if (!sensor.plantId || !isCalibrated(sensor)) return [];
   // Start a little earlier so a jump right at the start of a batch can be
   // compared with the readings before it.
-  const series = loadSeries(sensor, fromTs - 3 * HOUR);
-  const known = db
-    .prepare("SELECT ts FROM care_events WHERE plantId = ? AND type = 'watered' AND ts >= ?")
-    .all(sensor.plantId, fromTs - 6 * HOUR)
-    .map((r) => r.ts);
-  const insert = db.prepare(
-    "INSERT INTO care_events (id, plantId, ts, type, source) VALUES (?, ?, ?, 'watered', 'detected')",
+  const series = await loadSeries(sensor, fromTs - 3 * HOUR);
+  const events = await db.all(
+    "SELECT ts, source FROM care_events WHERE plantId = ? AND type = 'watered' AND ts >= ?",
+    sensor.plantId,
+    fromTs - 6 * HOUR,
   );
-  for (const ts of findWaterings(series, known)) insert.run(newId("water"), sensor.plantId, ts);
+  const known = events.filter((e) => !redo || e.source !== "detected").map((e) => e.ts);
+  // NOT EXISTS: if the hub sends the same upload twice at once, both could find
+  // the same watering, and it should still be recorded once.
+  return findWaterings(series, known).map((ts) =>
+    statement(
+      `INSERT INTO care_events (id, plantId, ts, type, source)
+       SELECT @id, @plantId, @ts, 'watered', 'detected'
+       WHERE NOT EXISTS (SELECT 1 FROM care_events WHERE plantId = @plantId AND type = 'watered' AND ts = @ts)`,
+      { id: newId("water"), plantId: sensor.plantId, ts },
+    ),
+  );
 }
 
 // After a probe is reassigned or recalibrated its % values change, so throw
 // away the waterings it detected before and look through its whole history again.
-function redetectWatering(sensor) {
-  if (!sensor.plantId) return;
-  db.prepare("DELETE FROM care_events WHERE plantId = ? AND type = 'watered' AND source = 'detected'").run(
-    sensor.plantId,
-  );
-  detectWatering(sensor, 0);
+async function redetectWatering(sensor) {
+  if (!sensor.plantId) return [];
+  return [
+    statement("DELETE FROM care_events WHERE plantId = ? AND type = 'watered' AND source = 'detected'", sensor.plantId),
+    ...(await wateringInserts(sensor, 0, true)),
+  ];
 }
 
 // The hub proves who it is with a shared secret in the X-Hub-Key header.
@@ -310,23 +305,17 @@ function hubKeyMatches(given) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-const upsertHub = db.prepare(`
-  INSERT INTO hubs (id, name, firmware, lastSeen) VALUES (@id, @id, @firmware, @lastSeen)
-  ON CONFLICT(id) DO UPDATE SET firmware = excluded.firmware, lastSeen = excluded.lastSeen
-`);
-const insertSensor = db.prepare(
-  "INSERT OR IGNORE INTO sensors (id, hubId, channel) VALUES (?, ?, ?)",
-);
-const insertMoisture = db.prepare(
-  "INSERT OR IGNORE INTO moisture_readings (sensorId, ts, mv) VALUES (?, ?, ?)",
-);
-const insertEnv = db.prepare(
-  "INSERT OR IGNORE INTO env_readings (hubId, ts, lux, tempC, rh) VALUES (?, ?, ?, ?, ?)",
-);
-const insertHubStatus = db.prepare(`
-  INSERT OR IGNORE INTO hub_status (hubId, ts, rssi, uptimeS, freeHeap, buffered, resetReason)
-  VALUES (@hubId, @ts, @rssi, @uptimeS, @freeHeap, @buffered, @resetReason)
-`);
+const upsertHub = (id, firmware, lastSeen) =>
+  statement(
+    `INSERT INTO hubs (id, name, firmware, lastSeen) VALUES (@id, @id, @firmware, @lastSeen)
+     ON CONFLICT(id) DO UPDATE SET firmware = excluded.firmware, lastSeen = excluded.lastSeen`,
+    { id, firmware, lastSeen },
+  );
+
+// The hub's screen gets its plant list with each 15-minute upload. Working it
+// out reads 30 days of history, too much to repeat at every one-minute check-in.
+// So when something the screen shows changes, this has the next check-in send it.
+const markScreensStale = () => db.run("UPDATE hubs SET screenStale = 1");
 
 // Optional hub health block: { rssi, uptimeS, freeHeap, buffered, resetReason }.
 // Anything missing or out of range is stored as NULL.
@@ -344,22 +333,32 @@ function hubStatusFromBody(hubId, ts, sys) {
 }
 
 // Live probe mode: the app asks a hub to sample every couple of seconds for a
-// few minutes (dip a probe in water and watch it move). Kept in memory only:
-// these readings must NOT go into the history, or dunking a probe would show
-// up as a watering. A server restart simply ends live mode.
-const live = new Map(); // hubId -> { until: unix s, samples: [{ ts, moisture: [{ ch, mv }] }] }
-const liveUntil = (hubId) => {
-  const until = live.get(hubId)?.until ?? 0;
-  return until > nowTs() ? until : 0;
-};
+// few minutes (dip a probe in water and watch it move). The samples go in their
+// own table: in the history, dunking a probe would show up as a watering. They
+// can't be kept in memory, because on Vercel the hub and the app may be talking
+// to different copies of this server.
+const liveUntil = (hub) => (hub?.liveUntil > nowTs() ? hub.liveUntil : 0);
+const getHub = (id) => db.get("SELECT * FROM hubs WHERE id = ?", id);
+// The last 300 samples since fromTs, oldest first
+async function liveSamples(hubId, fromTs = 0) {
+  const rows = await db.all(
+    "SELECT ts, moisture FROM live_samples WHERE hubId = ? AND ts >= ? ORDER BY ts DESC LIMIT 300",
+    hubId,
+    fromTs,
+  );
+  return rows.reverse().map((r) => ({ ts: r.ts, moisture: JSON.parse(r.moisture) }));
+}
 
 // Saves one upload. Bad individual values are skipped rather than failing the
 // whole batch: otherwise one bad reading would block the hub's backlog forever.
-// Returns { inserted, skipped, earliest: { sensorId: first ts in batch } }.
-const ingestTelemetry = db.transaction((hubId, firmware, readings, now) => {
-  upsertHub.run({ id: hubId, firmware, lastSeen: now });
-  let inserted = 0;
+// Each table's rows go in as one JSON list, so a day's backlog is still a
+// handful of statements. Returns { inserted, skipped, sendScreen, earliest:
+// { sensorId: first ts in batch } }.
+async function ingestTelemetry(hubId, firmware, readings, system, now) {
   let skipped = 0;
+  const env = [];
+  const moisture = [];
+  const channels = new Map(); // sensorId -> channel
   const earliest = {};
   for (const r of readings) {
     // 1.6e9 = Sept 2020: anything earlier means the hub has no NTP time yet
@@ -370,26 +369,69 @@ const ingestTelemetry = db.transaction((hubId, firmware, readings, now) => {
     const lux = inRange(r.lux, 0, 200000) ? r.lux : null;
     const tempC = inRange(r.tempC, -40, 85) ? r.tempC : null;
     const rh = inRange(r.rh, 0, 100) ? r.rh : null;
-    if (lux != null || tempC != null || rh != null) {
-      inserted += insertEnv.run(hubId, r.ts, lux, tempC, rh).changes;
-    }
+    if (lux != null || tempC != null || rh != null) env.push([hubId, r.ts, lux, tempC, rh]);
     for (const m of Array.isArray(r.moisture) ? r.moisture : []) {
       if (!Number.isInteger(m?.ch) || m.ch < 0 || m.ch > 15 || !inRange(m.mv, 0, 4000)) {
         skipped++;
         continue;
       }
       const sensorId = sensorIdFor(hubId, m.ch);
-      insertSensor.run(sensorId, hubId, m.ch);
-      inserted += insertMoisture.run(sensorId, r.ts, m.mv).changes;
+      channels.set(sensorId, m.ch);
+      moisture.push([sensorId, r.ts, m.mv]);
       earliest[sensorId] = Math.min(earliest[sensorId] ?? Infinity, r.ts);
     }
   }
-  return { inserted, skipped, earliest };
-});
+
+  const statements = [
+    upsertHub(hubId, firmware, now),
+    // Changes a row only if the screen was out of date. Cleared before the list
+    // is worked out, so a change made meanwhile still gets sent next time.
+    statement("UPDATE hubs SET screenStale = 0 WHERE id = ? AND screenStale = 1", hubId),
+  ];
+  // ->> takes a value out of the JSON
+  if (env.length) {
+    statements.push(
+      statement(
+        `INSERT OR IGNORE INTO env_readings (hubId, ts, lux, tempC, rh)
+         SELECT value ->> 0, value ->> 1, value ->> 2, value ->> 3, value ->> 4 FROM json_each(?)`,
+        JSON.stringify(env),
+      ),
+    );
+  }
+  if (moisture.length) {
+    statements.push(
+      statement(
+        `INSERT OR IGNORE INTO moisture_readings (sensorId, ts, mv)
+         SELECT value ->> 0, value ->> 1, value ->> 2 FROM json_each(?)`,
+        JSON.stringify(moisture),
+      ),
+    );
+  }
+  const readingInserts = statements.length;
+  for (const [id, ch] of channels) {
+    statements.push(statement("INSERT OR IGNORE INTO sensors (id, hubId, channel) VALUES (?, ?, ?)", id, hubId, ch));
+  }
+  if (readings.length) {
+    statements.push(
+      statement(
+        `INSERT OR IGNORE INTO hub_status (hubId, ts, rssi, uptimeS, freeHeap, buffered, resetReason)
+         VALUES (@hubId, @ts, @rssi, @uptimeS, @freeHeap, @buffered, @resetReason)`,
+        hubStatusFromBody(hubId, now, system),
+      ),
+    );
+  }
+  const results = await db.batch(statements);
+  return {
+    inserted: results.slice(2, readingInserts).reduce((n, r) => n + r.rowsAffected, 0),
+    skipped,
+    sendScreen: readings.length > 0 || results[1].rowsAffected > 0,
+    earliest,
+  };
+}
 
 // POST telemetry from a hub (the only route the device uses). See
 // docs/esplants/PLAN.md for the body format.
-app.post("/api/telemetry", (req, res) => {
+app.post("/api/telemetry", async (req, res) => {
   if (!process.env.HUB_KEY) {
     return res.status(503).json({ error: "HUB_KEY is not set on the server" });
   }
@@ -407,50 +449,55 @@ app.post("/api/telemetry", (req, res) => {
   const fw = typeof firmware === "string" ? firmware.slice(0, 32) : null;
   const now = nowTs();
 
-  // Live samples: remembered for the Live Probe page, never saved.
+  // Live samples: kept for the Live Probe page, never added to the history.
   if (req.body.live === true) {
-    upsertHub.run({ id: hubId, firmware: fw, lastSeen: now });
-    const entry = live.get(hubId) ?? { until: 0, samples: [] };
-    for (const r of readings) {
-      if (Number.isInteger(r?.ts) && Array.isArray(r.moisture)) {
-        entry.samples.push({ ts: r.ts, moisture: r.moisture.filter((m) => Number.isInteger(m?.ch) && inRange(m.mv, 0, 4000)) });
-      }
-    }
-    entry.samples = entry.samples.slice(-300);
-    live.set(hubId, entry);
-    return res.json({ ok: true, liveUntil: liveUntil(hubId) });
+    const samples = readings
+      .filter((r) => Number.isInteger(r?.ts) && Array.isArray(r.moisture))
+      .map((r) =>
+        statement(
+          "INSERT OR REPLACE INTO live_samples (hubId, ts, moisture) VALUES (?, ?, ?)",
+          hubId,
+          r.ts,
+          JSON.stringify(r.moisture.filter((m) => Number.isInteger(m?.ch) && inRange(m.mv, 0, 4000))),
+        ),
+      );
+    await db.batch([upsertHub(hubId, fw, now), ...samples]);
+    return res.json({ ok: true, liveUntil: liveUntil(await getHub(hubId)) });
   }
 
   // An empty readings array is a check-in: it updates lastSeen and lets the
   // hub find out about live mode within a minute instead of 15.
-  const { inserted, skipped, earliest } = ingestTelemetry(hubId, fw, readings, now);
-  if (readings.length) insertHubStatus.run(hubStatusFromBody(hubId, now, system));
+  const { inserted, skipped, sendScreen, earliest } = await ingestTelemetry(hubId, fw, readings, system, now);
 
-  const getSensor = db.prepare("SELECT * FROM sensors WHERE id = ?");
-  for (const [sensorId, fromTs] of Object.entries(earliest)) {
-    detectWatering(getSensor.get(sensorId), fromTs);
-  }
-  // name and plants: for the hub's screen, on every upload and check-in so a
-  // rename or new assignment shows up there within a minute
+  const found = await Promise.all(
+    Object.entries(earliest).map(async ([sensorId, fromTs]) =>
+      wateringInserts(await db.get("SELECT * FROM sensors WHERE id = ?", sensorId), fromTs),
+    ),
+  );
+  if (found.flat().length) await db.batch(found.flat());
+
+  const hub = await getHub(hubId);
   res.json({
     ok: true,
     now, // the hub sets its clock from this if internet time (NTP) doesn't answer
     inserted,
     skipped,
-    liveUntil: liveUntil(hubId),
-    name: db.prepare("SELECT name FROM hubs WHERE id = ?").get(hubId).name,
-    plants: hubScreen(hubId, now),
+    liveUntil: liveUntil(hub),
+    name: hub.name,
+    // For the hub's screen. Left out when nothing changed: the hub then keeps
+    // showing the list it has.
+    ...(sendScreen && { plants: await hubScreen(hubId, now) }),
   });
 });
 
 // Plant + its sensor + the numbers for its card. Uses 30 days of history so a
 // slow-drying plant still has its last watering in view for the drying rate.
-function plantWithSummary(plant, now) {
-  const sensor = db.prepare("SELECT * FROM sensors WHERE plantId = ?").get(plant.id);
-  const series = sensor ? loadSeries(sensor, now - 30 * DAY) : [];
-  const lastWateredTs = db
-    .prepare("SELECT MAX(ts) AS ts FROM care_events WHERE plantId = ? AND type = 'watered'")
-    .get(plant.id).ts;
+async function plantWithSummary(plant, now) {
+  const sensor = await db.get("SELECT * FROM sensors WHERE plantId = ?", plant.id);
+  const series = sensor ? await loadSeries(sensor, now - 30 * DAY) : [];
+  const lastWateredTs = (
+    await db.get("SELECT MAX(ts) AS ts FROM care_events WHERE plantId = ? AND type = 'watered'", plant.id)
+  ).ts;
   const summary = summarize(series, lastWateredTs, plant.dryThresholdPct, now);
   // Note: summary.status is the watering status (Needs water, OK...), which
   // replaces the plants.status column (Active) in what the API sends.
@@ -461,34 +508,39 @@ function plantWithSummary(plant, now) {
     calibrated: sensor ? isCalibrated(sensor) : false,
     lastWateredTs,
     ...summary,
-    careCheck: careCheckFor(plant, sensor, series, summary.status, now),
+    careCheck: await careCheckFor(plant, sensor, series, summary.status, now),
     series,
   };
 }
 
 // The Care check (ESP-014): this plant against its profile, from its last
 // 30 days of moisture, its hub's last 7 full days, and its care log.
-function careCheckFor(plant, sensor, series, status, now) {
+async function careCheckFor(plant, sensor, series, status, now) {
   if (!sensor || !isCalibrated(sensor)) return [];
-  const waterings = db
-    .prepare("SELECT ts FROM care_events WHERE plantId = ? AND type = 'watered' AND ts >= ? ORDER BY ts")
-    .all(plant.id, now - 30 * DAY)
-    .map((r) => r.ts);
+  const waterings = (
+    await db.all(
+      "SELECT ts FROM care_events WHERE plantId = ? AND type = 'watered' AND ts >= ? ORDER BY ts",
+      plant.id,
+      now - 30 * DAY,
+    )
+  ).map((r) => r.ts);
   const cycles = buildCycles(series, waterings, [], plant.dryThresholdPct);
   const lastCycle = cycles.filter((c) => !c.current).at(-1) ?? null;
   // Judge the latest watering once its peak is in (3 h after), else the one before
   const current = cycles.find((c) => c.current);
   const soakCycle = current?.points.length && now - current.startTs >= 3 * HOUR ? current : lastCycle;
   const envDays = dailyEnvironment(
-    db
-      .prepare("SELECT ts, lux, tempC, rh FROM env_readings WHERE hubId = ? AND ts >= ? ORDER BY ts")
-      .all(sensor.hubId, now - 8 * DAY),
+    await db.all(
+      "SELECT ts, lux, tempC, rh FROM env_readings WHERE hubId = ? AND ts >= ? ORDER BY ts",
+      sensor.hubId,
+      now - 8 * DAY,
+    ),
   )
     .filter((d) => d.coverageH >= 20) // full days only, so an outage doesn't skew it
     .slice(-7);
-  const lastFedTs = db
-    .prepare("SELECT MAX(ts) AS ts FROM care_events WHERE plantId = ? AND type = 'fertilized'")
-    .get(plant.id).ts;
+  const lastFedTs = (
+    await db.get("SELECT MAX(ts) AS ts FROM care_events WHERE plantId = ? AND type = 'fertilized'", plant.id)
+  ).ts;
   return careCheck({
     profile: plant,
     status,
@@ -511,7 +563,7 @@ const PLANT_SELECT = `
          c.name AS profileName, COALESCE(c.dryThresholdPct, 30) AS dryThresholdPct,
          c.soakToPct, c.dliMin, c.dliMax, c.rhMin, c.rhMax, c.tempMinC, c.tempMaxC, c.feedEveryWeeks
   FROM plants p LEFT JOIN care_profiles c ON c.id = p.profileId`;
-const getPlant = (id) => db.prepare(`${PLANT_SELECT} WHERE p.id = ?`).get(id);
+const getPlant = (id) => db.get(`${PLANT_SELECT} WHERE p.id = ?`, id);
 
 // Thirstiest first: Needs water, Water soon, OK, No data; then fewest days left.
 const STATUS_ORDER = { "Needs water": 0, "Water soon": 1, OK: 2, "No data": 3 };
@@ -520,30 +572,33 @@ const byThirst = (a, b) =>
 
 // What a hub's screen shows: the plants on its probes, thirstiest first. The
 // hub only knows channels and millivolts, so the server sends names and %.
-function hubScreen(hubId, now) {
-  return db
-    .prepare(`${PLANT_SELECT} WHERE p.id IN (SELECT plantId FROM sensors WHERE hubId = ?)`)
-    .all(hubId)
-    .map((p) => plantWithSummary(p, now))
-    .sort(byThirst)
-    .map((p) => ({
-      name: p.name,
-      pct: p.currentPct == null ? null : Math.round(p.currentPct),
-      status: p.status,
-      days: p.daysUntilDry,
-    }));
+async function hubScreen(hubId, now) {
+  const plants = await db.all(`${PLANT_SELECT} WHERE p.id IN (SELECT plantId FROM sensors WHERE hubId = ?)`, hubId);
+  const summaries = await Promise.all(plants.map((p) => plantWithSummary(p, now)));
+  return summaries.sort(byThirst).map((p) => ({
+    name: p.name,
+    pct: p.currentPct == null ? null : Math.round(p.currentPct),
+    status: p.status,
+    days: p.daysUntilDry,
+  }));
 }
 
 // GET all plants with their current status and a 7-day sparkline
-app.get("/api/plants", (req, res) => {
+app.get("/api/plants", async (req, res) => {
   const now = nowTs();
-  const plants = db
-    .prepare(`${PLANT_SELECT} ORDER BY p.name`)
-    .all()
-    .map((p) => {
-      const { series, ...rest } = plantWithSummary(p, now);
-      return { ...rest, spark: downsample(series.filter((s) => s.ts >= now - 7 * DAY), 2 * HOUR) };
-    });
+  const rows = await db.all(`${PLANT_SELECT} ORDER BY p.name`);
+  const plants = await Promise.all(
+    rows.map(async (p) => {
+      const { series, ...rest } = await plantWithSummary(p, now);
+      return {
+        ...rest,
+        spark: downsample(
+          series.filter((s) => s.ts >= now - 7 * DAY),
+          2 * HOUR,
+        ),
+      };
+    }),
+  );
   plants.sort(byThirst);
   res.json(plants);
 });
@@ -558,48 +613,53 @@ function plantFromBody(body) {
   return p;
 }
 // Returns an error message, or null if the plant can be saved
-function plantProblem(plant) {
+async function plantProblem(plant) {
   if (!plant.name) return "name is required";
-  if (!db.prepare("SELECT 1 FROM care_profiles WHERE id = ?").get(plant.profileId)) {
+  if (!(await db.get("SELECT 1 FROM care_profiles WHERE id = ?", plant.profileId))) {
     return "Pick a care profile";
   }
   return null;
 }
 
 // POST a new plant
-app.post("/api/plants", (req, res) => {
+app.post("/api/plants", async (req, res) => {
   const plant = plantFromBody(req.body ?? {});
-  const problem = plantProblem(plant);
+  const problem = await plantProblem(plant);
   if (problem) return res.status(400).json({ error: problem });
   const id = newId("plant");
-  db.prepare(
+  await db.run(
     `INSERT INTO plants (id, name, species, notes, status, dateAdded, profileId)
      VALUES (@id, @name, @species, @notes, COALESCE(@status, 'Active'), @dateAdded, @profileId)`,
-  ).run({ ...plant, id, dateAdded: new Date().toISOString().split("T")[0] });
-  res.json(getPlant(id));
+    { ...plant, id, dateAdded: new Date().toISOString().split("T")[0] },
+  );
+  res.json(await getPlant(id));
 });
 
 // PUT (update) a plant
-app.put("/api/plants/:id", (req, res) => {
+app.put("/api/plants/:id", async (req, res) => {
   const plant = plantFromBody(req.body ?? {});
-  const problem = plantProblem(plant);
+  const problem = await plantProblem(plant);
   if (problem) return res.status(400).json({ error: problem });
-  db.prepare(
+  await db.run(
     `UPDATE plants SET name = @name, species = @species, notes = @notes,
        status = COALESCE(@status, status), profileId = @profileId
      WHERE id = @id`,
-  ).run({ ...plant, id: req.params.id });
-  res.json(getPlant(req.params.id));
+    { ...plant, id: req.params.id },
+  );
+  await markScreensStale();
+  res.json(await getPlant(req.params.id));
 });
 
 // DELETE a plant. Its probe goes back to "unassigned"; the probe's raw
 // readings are kept because they belong to the sensor, not the plant.
-app.delete("/api/plants/:id", (req, res) => {
-  db.transaction((id) => {
-    db.prepare("UPDATE sensors SET plantId = NULL WHERE plantId = ?").run(id);
-    db.prepare("DELETE FROM care_events WHERE plantId = ?").run(id);
-    db.prepare("DELETE FROM plants WHERE id = ?").run(id);
-  })(req.params.id);
+app.delete("/api/plants/:id", async (req, res) => {
+  const id = req.params.id;
+  await db.batch([
+    statement("UPDATE sensors SET plantId = NULL WHERE plantId = ?", id),
+    statement("DELETE FROM care_events WHERE plantId = ?", id),
+    statement("DELETE FROM plants WHERE id = ?", id),
+    statement("UPDATE hubs SET screenStale = 1"),
+  ]);
   res.json({ ok: true });
 });
 
@@ -628,17 +688,21 @@ function profileProblem(p) {
   if (!p.name) return "name is required";
   if (p.dryThresholdPct == null) return "dryThresholdPct must be 0-100";
   if (p.soakToPct != null && p.soakToPct <= p.dryThresholdPct) return "soakToPct must be above dryThresholdPct";
-  for (const [lo, hi] of [["dliMin", "dliMax"], ["rhMin", "rhMax"], ["tempMinC", "tempMaxC"]]) {
+  for (const [lo, hi] of [
+    ["dliMin", "dliMax"],
+    ["rhMin", "rhMax"],
+    ["tempMinC", "tempMaxC"],
+  ]) {
     if (p[lo] != null && p[hi] != null && p[lo] > p[hi]) return `${lo} is above ${hi}`;
   }
   return null;
 }
 // Saves a profile, turning SQLite's unique-name error into a readable one
-function saveProfile(res, sql, values) {
+async function saveProfile(res, sql, values) {
   try {
-    db.prepare(sql).run(values);
+    await db.run(sql, values);
   } catch (e) {
-    if (e.code === "SQLITE_CONSTRAINT_UNIQUE") {
+    if (e.message.includes("UNIQUE constraint failed")) {
       res.status(400).json({ error: `A profile called "${values.name}" already exists` });
       return false;
     }
@@ -648,20 +712,17 @@ function saveProfile(res, sql, values) {
 }
 
 // GET all profiles, each with the plants that use it
-app.get("/api/profiles", (req, res) => {
-  const plants = db.prepare("SELECT id, name, profileId FROM plants ORDER BY name").all();
-  const profiles = db
-    .prepare("SELECT * FROM care_profiles ORDER BY name")
-    .all()
-    .map((c) => ({
-      ...c,
-      plants: plants.filter((p) => p.profileId === c.id).map(({ id, name }) => ({ id, name })),
-    }));
+app.get("/api/profiles", async (req, res) => {
+  const plants = await db.all("SELECT id, name, profileId FROM plants ORDER BY name");
+  const profiles = (await db.all("SELECT * FROM care_profiles ORDER BY name")).map((c) => ({
+    ...c,
+    plants: plants.filter((p) => p.profileId === c.id).map(({ id, name }) => ({ id, name })),
+  }));
   res.json(profiles);
 });
 
 // POST a new profile
-app.post("/api/profiles", (req, res) => {
+app.post("/api/profiles", async (req, res) => {
   const profile = { ...profileFromBody(req.body ?? {}), id: newId("profile") };
   const problem = profileProblem(profile);
   if (problem) return res.status(400).json({ error: problem });
@@ -669,13 +730,13 @@ app.post("/api/profiles", (req, res) => {
       rhMin, rhMax, tempMinC, tempMaxC, feedEveryWeeks)
     VALUES (@id, @name, @description, @dryThresholdPct, @soakToPct, @dliMin, @dliMax,
       @rhMin, @rhMax, @tempMinC, @tempMaxC, @feedEveryWeeks)`;
-  if (!saveProfile(res, sql, profile)) return;
-  res.json(db.prepare("SELECT * FROM care_profiles WHERE id = ?").get(profile.id));
+  if (!(await saveProfile(res, sql, profile))) return;
+  res.json(await db.get("SELECT * FROM care_profiles WHERE id = ?", profile.id));
 });
 
 // PUT (update) a profile. Every plant using it picks up the change.
-app.put("/api/profiles/:id", (req, res) => {
-  if (!db.prepare("SELECT 1 FROM care_profiles WHERE id = ?").get(req.params.id)) {
+app.put("/api/profiles/:id", async (req, res) => {
+  if (!(await db.get("SELECT 1 FROM care_profiles WHERE id = ?", req.params.id))) {
     return res.status(404).json({ error: "Profile not found" });
   }
   const profile = { ...profileFromBody(req.body ?? {}), id: req.params.id };
@@ -685,46 +746,52 @@ app.put("/api/profiles/:id", (req, res) => {
       dryThresholdPct = @dryThresholdPct, soakToPct = @soakToPct, dliMin = @dliMin, dliMax = @dliMax,
       rhMin = @rhMin, rhMax = @rhMax, tempMinC = @tempMinC, tempMaxC = @tempMaxC, feedEveryWeeks = @feedEveryWeeks
     WHERE id = @id`;
-  if (!saveProfile(res, sql, profile)) return;
-  res.json(db.prepare("SELECT * FROM care_profiles WHERE id = ?").get(profile.id));
+  if (!(await saveProfile(res, sql, profile))) return;
+  await markScreensStale();
+  res.json(await db.get("SELECT * FROM care_profiles WHERE id = ?", profile.id));
 });
 
 // DELETE a profile, but only if no plant uses it (a plant must always have one)
-app.delete("/api/profiles/:id", (req, res) => {
-  const users = db.prepare("SELECT name FROM plants WHERE profileId = ? ORDER BY name").all(req.params.id);
+app.delete("/api/profiles/:id", async (req, res) => {
+  const users = await db.all("SELECT name FROM plants WHERE profileId = ? ORDER BY name", req.params.id);
   if (users.length) {
     return res.status(409).json({
       error: `Used by ${users.map((u) => u.name).join(", ")}. Move ${users.length === 1 ? "it" : "them"} to another profile first.`,
     });
   }
-  db.prepare("DELETE FROM care_profiles WHERE id = ?").run(req.params.id);
+  await db.run("DELETE FROM care_profiles WHERE id = ?", req.params.id);
   res.json({ ok: true });
 });
 
 // GET one plant's history for the detail page: moisture %, care events, and its
 // hub's light/temperature/humidity/VPD. ?days= (default 14, max 90)
 // shortcut: a probe's readings show under whichever plant it is assigned to now, including readings from before it was moved; add assignment history if probes get moved between plants.
-app.get("/api/plants/:id/readings", (req, res) => {
-  const plant = getPlant(req.params.id);
+app.get("/api/plants/:id/readings", async (req, res) => {
+  const plant = await getPlant(req.params.id);
   if (!plant) return res.status(404).json({ error: "Plant not found" });
   const now = nowTs();
   const days = Math.min(90, Math.max(1, parseInt(req.query.days) || 14));
   const fromTs = now - days * DAY;
-  const summary = plantWithSummary(plant, now);
+  const summary = await plantWithSummary(plant, now);
   delete summary.series; // the moisture below covers the requested window instead
-  const sensor = db.prepare("SELECT * FROM sensors WHERE plantId = ?").get(plant.id);
+  const sensor = await db.get("SELECT * FROM sensors WHERE plantId = ?", plant.id);
   const env = sensor
-    ? db
-        .prepare("SELECT ts, lux, tempC, rh FROM env_readings WHERE hubId = ? AND ts >= ? ORDER BY ts")
-        .all(sensor.hubId, fromTs)
-        .map((r) => ({ ...r, vpdKpa: vpdKpa(r.tempC, r.rh) }))
+    ? (
+        await db.all(
+          "SELECT ts, lux, tempC, rh FROM env_readings WHERE hubId = ? AND ts >= ? ORDER BY ts",
+          sensor.hubId,
+          fromTs,
+        )
+      ).map((r) => ({ ...r, vpdKpa: vpdKpa(r.tempC, r.rh) }))
     : [];
   res.json({
     plant: summary,
-    moisture: sensor ? loadSeries(sensor, fromTs) : [],
-    events: db
-      .prepare("SELECT id, ts, type, source, note FROM care_events WHERE plantId = ? AND ts >= ? ORDER BY ts")
-      .all(plant.id, fromTs),
+    moisture: sensor ? await loadSeries(sensor, fromTs) : [],
+    events: await db.all(
+      "SELECT id, ts, type, source, note FROM care_events WHERE plantId = ? AND ts >= ? ORDER BY ts",
+      plant.id,
+      fromTs,
+    ),
     env,
     dli: dailyLightIntegral(env),
   });
@@ -736,24 +803,30 @@ const CARE_TYPES = ["watered", "repotted", "fertilized", "moved", "pruned", "not
 // watering to the next, with its stats and its points re-based to time since
 // watering. ?count= (default 8, max 20) most recent cycles, current one last.
 // Looks back 90 days, which covers several cycles even for slow plants.
-app.get("/api/plants/:id/cycles", (req, res) => {
-  const plant = getPlant(req.params.id);
+app.get("/api/plants/:id/cycles", async (req, res) => {
+  const plant = await getPlant(req.params.id);
   if (!plant) return res.status(404).json({ error: "Plant not found" });
-  const sensor = db.prepare("SELECT * FROM sensors WHERE plantId = ?").get(plant.id);
+  const sensor = await db.get("SELECT * FROM sensors WHERE plantId = ?", plant.id);
   const count = Math.min(20, Math.max(1, parseInt(req.query.count) || 8));
   if (!sensor || !isCalibrated(sensor)) {
     return res.json({ thresholdPct: plant.dryThresholdPct, cycles: [] });
   }
   const fromTs = nowTs() - 90 * DAY;
-  const waterings = db
-    .prepare("SELECT ts FROM care_events WHERE plantId = ? AND type = 'watered' AND ts >= ? ORDER BY ts")
-    .all(plant.id, fromTs)
-    .map((r) => r.ts);
-  const env = db
-    .prepare("SELECT ts, lux, tempC, rh FROM env_readings WHERE hubId = ? AND ts >= ? ORDER BY ts")
-    .all(sensor.hubId, fromTs)
-    .map((r) => ({ ts: r.ts, lux: r.lux, vpdKpa: vpdKpa(r.tempC, r.rh) }));
-  const cycles = buildCycles(loadSeries(sensor, fromTs), waterings, env, plant.dryThresholdPct);
+  const waterings = (
+    await db.all(
+      "SELECT ts FROM care_events WHERE plantId = ? AND type = 'watered' AND ts >= ? ORDER BY ts",
+      plant.id,
+      fromTs,
+    )
+  ).map((r) => r.ts);
+  const env = (
+    await db.all(
+      "SELECT ts, lux, tempC, rh FROM env_readings WHERE hubId = ? AND ts >= ? ORDER BY ts",
+      sensor.hubId,
+      fromTs,
+    )
+  ).map((r) => ({ ts: r.ts, lux: r.lux, vpdKpa: vpdKpa(r.tempC, r.rh) }));
+  const cycles = buildCycles(await loadSeries(sensor, fromTs), waterings, env, plant.dryThresholdPct);
   res.json({ thresholdPct: plant.dryThresholdPct, cycles: cycles.slice(-count) });
 });
 
@@ -761,15 +834,17 @@ app.get("/api/plants/:id/cycles", (req, res) => {
 // probe is on, plus the profile's targets for comparison. The VPD target is
 // derived from the profile's humidity range at this room's average
 // temperature over full days (ESP-015). ?days= (default 90, max 365)
-app.get("/api/plants/:id/environment", (req, res) => {
-  const plant = getPlant(req.params.id);
+app.get("/api/plants/:id/environment", async (req, res) => {
+  const plant = await getPlant(req.params.id);
   if (!plant) return res.status(404).json({ error: "Plant not found" });
-  const sensor = db.prepare("SELECT * FROM sensors WHERE plantId = ?").get(plant.id);
+  const sensor = await db.get("SELECT * FROM sensors WHERE plantId = ?", plant.id);
   const days = Math.min(365, Math.max(1, parseInt(req.query.days) || 90));
   const rows = sensor
-    ? db
-        .prepare("SELECT ts, lux, tempC, rh FROM env_readings WHERE hubId = ? AND ts >= ? ORDER BY ts")
-        .all(sensor.hubId, nowTs() - days * DAY)
+    ? await db.all(
+        "SELECT ts, lux, tempC, rh FROM env_readings WHERE hubId = ? AND ts >= ? ORDER BY ts",
+        sensor.hubId,
+        nowTs() - days * DAY,
+      )
     : [];
   const daily = dailyEnvironment(rows);
   const temps = daily.filter((d) => d.coverageH >= 20 && d.tempAvg != null).map((d) => d.tempAvg);
@@ -788,18 +863,19 @@ app.get("/api/plants/:id/environment", (req, res) => {
 });
 
 // GET a plant's whole care log, newest first
-app.get("/api/plants/:id/events", (req, res) => {
+app.get("/api/plants/:id/events", async (req, res) => {
   res.json(
-    db
-      .prepare("SELECT id, ts, type, source, note FROM care_events WHERE plantId = ? ORDER BY ts DESC")
-      .all(req.params.id),
+    await db.all(
+      "SELECT id, ts, type, source, note FROM care_events WHERE plantId = ? ORDER BY ts DESC",
+      req.params.id,
+    ),
   );
 });
 
 // POST a care event from the app: { type, ts?, note? }. ts defaults to now.
 // "I watered it" is { type: 'watered' }.
-app.post("/api/plants/:id/events", (req, res) => {
-  if (!db.prepare("SELECT 1 FROM plants WHERE id = ?").get(req.params.id)) {
+app.post("/api/plants/:id/events", async (req, res) => {
+  if (!(await db.get("SELECT 1 FROM plants WHERE id = ?", req.params.id))) {
     return res.status(404).json({ error: "Plant not found" });
   }
   const { type, ts, note } = req.body ?? {};
@@ -807,16 +883,6 @@ app.post("/api/plants/:id/events", (req, res) => {
     return res.status(400).json({ error: `type must be one of ${CARE_TYPES.join(", ")}` });
   }
   const when = Number.isInteger(ts) ? ts : nowTs();
-  // A second "I watered it" within 10 minutes is the same watering (double
-  // taps, or two people logging it): return the one already recorded.
-  if (type === "watered") {
-    const recent = db
-      .prepare(
-        "SELECT * FROM care_events WHERE plantId = ? AND type = 'watered' AND source = 'manual' AND ABS(ts - ?) < 600",
-      )
-      .get(req.params.id, when);
-    if (recent) return res.json(recent);
-  }
   const evt = {
     id: newId("care"),
     plantId: req.params.id,
@@ -825,34 +891,45 @@ app.post("/api/plants/:id/events", (req, res) => {
     source: "manual",
     note: typeof note === "string" ? note : null,
   };
-  db.prepare(
-    "INSERT INTO care_events (id, plantId, ts, type, source, note) VALUES (@id, @plantId, @ts, @type, @source, @note)",
-  ).run(evt);
+  // A second "I watered it" within 10 minutes is the same watering (double
+  // taps, or two people logging it): keep and return the one already recorded.
+  const recent = `SELECT * FROM care_events
+    WHERE plantId = @plantId AND type = 'watered' AND source = 'manual' AND ABS(ts - @ts) < 600`;
+  const { rowsAffected } = await db.run(
+    `INSERT INTO care_events (id, plantId, ts, type, source, note)
+     SELECT @id, @plantId, @ts, @type, @source, @note
+     WHERE @type != 'watered' OR NOT EXISTS (${recent})`,
+    evt,
+  );
+  if (!rowsAffected) return res.json(await db.get(recent, evt));
+  await markScreensStale();
   res.json(evt);
 });
 
 // DELETE a care event (e.g. a watering that was detected by mistake)
-app.delete("/api/events/:id", (req, res) => {
-  db.prepare("DELETE FROM care_events WHERE id = ?").run(req.params.id);
+app.delete("/api/events/:id", async (req, res) => {
+  await db.run("DELETE FROM care_events WHERE id = ?", req.params.id);
+  await markScreensStale();
   res.json({ ok: true });
 });
 
 // GET a plant's raw readings as a CSV file for spreadsheets. ?days= (default 30, max 365)
 // Moisture % here is unsmoothed, straight from each raw reading.
-app.get("/api/plants/:id/export.csv", (req, res) => {
-  const plant = db.prepare("SELECT * FROM plants WHERE id = ?").get(req.params.id);
+app.get("/api/plants/:id/export.csv", async (req, res) => {
+  const plant = await db.get("SELECT * FROM plants WHERE id = ?", req.params.id);
   if (!plant) return res.status(404).json({ error: "Plant not found" });
-  const sensor = db.prepare("SELECT * FROM sensors WHERE plantId = ?").get(plant.id);
+  const sensor = await db.get("SELECT * FROM sensors WHERE plantId = ?", plant.id);
   const days = Math.min(365, Math.max(1, parseInt(req.query.days) || 30));
   // Moisture and environment readings from one upload share a timestamp, so join on it
   const rows = sensor
-    ? db
-        .prepare(
-          `SELECT m.ts, m.mv, e.lux, e.tempC, e.rh FROM moisture_readings m
+    ? await db.all(
+        `SELECT m.ts, m.mv, e.lux, e.tempC, e.rh FROM moisture_readings m
            LEFT JOIN env_readings e ON e.hubId = ? AND e.ts = m.ts
            WHERE m.sensorId = ? AND m.ts >= ? ORDER BY m.ts`,
-        )
-        .all(sensor.hubId, sensor.id, nowTs() - days * DAY)
+        sensor.hubId,
+        sensor.id,
+        nowTs() - days * DAY,
+      )
     : [];
   const lines = ["time,rawMv,moisturePct,lux,tempC,rh,vpdKpa"];
   for (const r of rows) {
@@ -870,95 +947,109 @@ app.get("/api/plants/:id/export.csv", (req, res) => {
     );
   }
   const filename = plant.name.replace(/[^A-Za-z0-9-]+/g, "-") + ".csv";
-  res.type("text/csv").attachment(filename).send(lines.join("\n") + "\n");
+  res
+    .type("text/csv")
+    .attachment(filename)
+    .send(lines.join("\n") + "\n");
 });
 
 // GET all hubs, each with its channels and the latest raw reading per channel
 // (for the Hub Setup page, where probes get assigned and calibrated)
-app.get("/api/hubs", (req, res) => {
-  const latestMoisture = db.prepare(
-    "SELECT ts, mv FROM moisture_readings WHERE sensorId = ? ORDER BY ts DESC LIMIT 1",
+app.get("/api/hubs", async (req, res) => {
+  const rows = await db.all("SELECT * FROM hubs ORDER BY id");
+  const hubs = await Promise.all(
+    rows.map(async (hub) => {
+      const [latestEnv, status, sensors] = await Promise.all([
+        db.get("SELECT ts, lux, tempC, rh FROM env_readings WHERE hubId = ? ORDER BY ts DESC LIMIT 1", hub.id),
+        db.get("SELECT * FROM hub_status WHERE hubId = ? ORDER BY ts DESC LIMIT 1", hub.id),
+        db.all(
+          `SELECT s.*, p.name AS plantName FROM sensors s
+           LEFT JOIN plants p ON s.plantId = p.id
+           WHERE s.hubId = ? ORDER BY s.channel`,
+          hub.id,
+        ),
+      ]);
+      return {
+        ...hub,
+        latestEnv: latestEnv ?? null,
+        status: status ?? null,
+        liveUntil: liveUntil(hub),
+        sensors: await Promise.all(
+          sensors.map(async (s) => {
+            const last = await db.get(
+              "SELECT ts, mv FROM moisture_readings WHERE sensorId = ? ORDER BY ts DESC LIMIT 1",
+              s.id,
+            );
+            return {
+              ...s,
+              lastTs: last?.ts ?? null,
+              lastMv: last?.mv ?? null,
+              pct: last ? moisturePct(last.mv, s.dryMv, s.wetMv) : null,
+            };
+          }),
+        ),
+      };
+    }),
   );
-  const latestEnv = db.prepare(
-    "SELECT ts, lux, tempC, rh FROM env_readings WHERE hubId = ? ORDER BY ts DESC LIMIT 1",
-  );
-  const latestStatus = db.prepare(
-    "SELECT * FROM hub_status WHERE hubId = ? ORDER BY ts DESC LIMIT 1",
-  );
-  const sensorsFor = db.prepare(
-    `SELECT s.*, p.name AS plantName FROM sensors s
-     LEFT JOIN plants p ON s.plantId = p.id
-     WHERE s.hubId = ? ORDER BY s.channel`,
-  );
-  const hubs = db
-    .prepare("SELECT * FROM hubs ORDER BY id")
-    .all()
-    .map((hub) => ({
-      ...hub,
-      latestEnv: latestEnv.get(hub.id) ?? null,
-      status: latestStatus.get(hub.id) ?? null,
-      liveUntil: liveUntil(hub.id),
-      sensors: sensorsFor.all(hub.id).map((s) => {
-        const last = latestMoisture.get(s.id);
-        return {
-          ...s,
-          lastTs: last?.ts ?? null,
-          lastMv: last?.mv ?? null,
-          pct: last ? moisturePct(last.mv, s.dryMv, s.wetMv) : null,
-        };
-      }),
-    }));
   res.json(hubs);
 });
 
 // GET a hub's health history (WiFi signal, uptime, memory...) for charts. ?days= (default 7, max 90)
-app.get("/api/hubs/:id/status", (req, res) => {
+app.get("/api/hubs/:id/status", async (req, res) => {
   const days = Math.min(90, Math.max(1, parseInt(req.query.days) || 7));
   res.json(
-    db
-      .prepare("SELECT * FROM hub_status WHERE hubId = ? AND ts >= ? ORDER BY ts")
-      .all(req.params.id, nowTs() - days * DAY),
+    await db.all(
+      "SELECT * FROM hub_status WHERE hubId = ? AND ts >= ? ORDER BY ts",
+      req.params.id,
+      nowTs() - days * DAY,
+    ),
   );
 });
 
 // POST { minutes } starts live probe mode on a hub (0 stops it). The hub
 // notices at its next check-in, within about a minute.
-app.post("/api/hubs/:id/live", (req, res) => {
-  if (!db.prepare("SELECT 1 FROM hubs WHERE id = ?").get(req.params.id)) {
-    return res.status(404).json({ error: "Hub not found" });
-  }
+app.post("/api/hubs/:id/live", async (req, res) => {
+  const hub = await getHub(req.params.id);
+  if (!hub) return res.status(404).json({ error: "Hub not found" });
   const minutes = Math.min(30, Math.max(0, Number(req.body?.minutes) || 0));
+  const until = minutes ? nowTs() + Math.round(minutes * 60) : 0;
   // Extending a running session keeps its samples (so traces don't reset);
   // starting a new one clears them so the page doesn't show a stale session
-  const keep = minutes && liveUntil(req.params.id) ? live.get(req.params.id).samples : [];
-  live.set(req.params.id, { until: minutes ? nowTs() + minutes * 60 : 0, samples: keep });
-  res.json({ liveUntil: liveUntil(req.params.id) });
+  const keep = minutes && liveUntil(hub);
+  await db.batch([
+    statement("UPDATE hubs SET liveUntil = ? WHERE id = ?", until, hub.id),
+    ...(keep ? [] : [statement("DELETE FROM live_samples WHERE hubId = ?", hub.id)]),
+  ]);
+  res.json({ liveUntil: until });
 });
 
 // GET the live samples, with moisture % where the probe is calibrated
-app.get("/api/hubs/:id/live", (req, res) => {
-  const sensors = Object.fromEntries(
-    db.prepare("SELECT * FROM sensors WHERE hubId = ?").all(req.params.id).map((s) => [s.channel, s]),
-  );
-  const samples = (live.get(req.params.id)?.samples ?? []).map((sample) => ({
+app.get("/api/hubs/:id/live", async (req, res) => {
+  const [hub, rows, live] = await Promise.all([
+    getHub(req.params.id),
+    db.all("SELECT * FROM sensors WHERE hubId = ?", req.params.id),
+    liveSamples(req.params.id),
+  ]);
+  const sensors = Object.fromEntries(rows.map((s) => [s.channel, s]));
+  const samples = live.map((sample) => ({
     ts: sample.ts,
     moisture: sample.moisture.map((m) => ({
       ...m,
       pct: sensors[m.ch] ? moisturePct(m.mv, sensors[m.ch].dryMv, sensors[m.ch].wetMv) : null,
     })),
   }));
-  res.json({ liveUntil: liveUntil(req.params.id), samples });
+  res.json({ liveUntil: liveUntil(hub), samples });
 });
 
 // PUT a sensor: assign it to a plant (or null to unassign), set calibration by
 // hand, or turn it off. Only the fields sent are changed.
-app.put("/api/sensors/:id", (req, res) => {
-  const sensor = db.prepare("SELECT * FROM sensors WHERE id = ?").get(req.params.id);
+app.put("/api/sensors/:id", async (req, res) => {
+  const sensor = await db.get("SELECT * FROM sensors WHERE id = ?", req.params.id);
   if (!sensor) return res.status(404).json({ error: "Sensor not found" });
   const body = req.body ?? {};
   const next = { ...sensor };
   if ("plantId" in body) {
-    if (body.plantId != null && !db.prepare("SELECT 1 FROM plants WHERE id = ?").get(body.plantId)) {
+    if (body.plantId != null && !(await db.get("SELECT 1 FROM plants WHERE id = ?", body.plantId))) {
       return res.status(400).json({ error: "No such plant" });
     }
     next.plantId = body.plantId ?? null;
@@ -973,21 +1064,22 @@ app.put("/api/sensors/:id", (req, res) => {
   }
   if ("active" in body) next.active = body.active ? 1 : 0;
 
-  db.transaction(() => {
+  const changed = next.plantId !== sensor.plantId || next.dryMv !== sensor.dryMv || next.wetMv !== sensor.wetMv;
+  await db.batch([
     // One probe per plant, so the plant's chart has a single source.
-    if (next.plantId) {
-      db.prepare("UPDATE sensors SET plantId = NULL WHERE plantId = ? AND id != ?").run(next.plantId, next.id);
-    }
-    db.prepare(
+    ...(next.plantId
+      ? [statement("UPDATE sensors SET plantId = NULL WHERE plantId = ? AND id != ?", next.plantId, next.id)]
+      : []),
+    statement(
       `UPDATE sensors SET plantId = @plantId, dryMv = @dryMv, wetMv = @wetMv, active = @active,
          calibratedAt = CASE WHEN @dryMv IS NOT dryMv OR @wetMv IS NOT wetMv THEN @now ELSE calibratedAt END
        WHERE id = @id`,
-    ).run({ ...next, now: nowTs() });
-    if (next.plantId !== sensor.plantId || next.dryMv !== sensor.dryMv || next.wetMv !== sensor.wetMv) {
-      redetectWatering(next);
-    }
-  })();
-  res.json(db.prepare("SELECT * FROM sensors WHERE id = ?").get(next.id));
+      { ...next, now: nowTs() },
+    ),
+    ...(changed ? await redetectWatering(next) : []),
+    statement("UPDATE hubs SET screenStale = 1"),
+  ]);
+  res.json(await db.get("SELECT * FROM sensors WHERE id = ?", next.id));
 });
 
 // POST { point: 'dry' | 'wet' } records the probe's current reading as that
@@ -996,8 +1088,8 @@ app.put("/api/sensors/:id", (req, res) => {
 // 15-minute readings: those could be from before the probe was moved into
 // the water, which would silently save a wrong calibration.
 const MIN_DRY_WET_GAP_MV = 200; // a working probe differs by ~1,000+ mV
-app.post("/api/sensors/:id/calibrate", (req, res) => {
-  const sensor = db.prepare("SELECT * FROM sensors WHERE id = ?").get(req.params.id);
+app.post("/api/sensors/:id/calibrate", async (req, res) => {
+  const sensor = await db.get("SELECT * FROM sensors WHERE id = ?", req.params.id);
   if (!sensor) return res.status(404).json({ error: "Sensor not found" });
   const point = req.body?.point;
   if (point !== "dry" && point !== "wet") {
@@ -1007,13 +1099,14 @@ app.post("/api/sensors/:id/calibrate", (req, res) => {
   // Median of this channel's last 5 live samples from the past 15 s, so one
   // noisy sample doesn't become the calibration
   const now = nowTs();
-  const mvs = (live.get(sensor.hubId)?.samples ?? [])
-    .filter((s) => now - s.ts <= 15)
+  const mvs = (await liveSamples(sensor.hubId, now - 15))
     .flatMap((s) => s.moisture.filter((m) => m.ch === sensor.channel).map((m) => m.mv))
     .slice(-5)
     .sort((a, b) => a - b);
   if (mvs.length < 3) {
-    return res.status(409).json({ error: "No live readings from this probe. Start live mode and wait for it to stream." });
+    return res
+      .status(409)
+      .json({ error: "No live readings from this probe. Start live mode and wait for it to stream." });
   }
   const next = { ...sensor, [point === "dry" ? "dryMv" : "wetMv"]: mvs[Math.floor(mvs.length / 2)] };
 
@@ -1031,23 +1124,29 @@ app.post("/api/sensors/:id/calibrate", (req, res) => {
     }
   }
 
-  db.transaction(() => {
-    db.prepare("UPDATE sensors SET dryMv = @dryMv, wetMv = @wetMv, calibratedAt = @now WHERE id = @id").run({ ...next, now: nowTs() });
-    redetectWatering(next);
-  })();
-  res.json(db.prepare("SELECT * FROM sensors WHERE id = ?").get(sensor.id));
+  await db.batch([
+    statement("UPDATE sensors SET dryMv = @dryMv, wetMv = @wetMv, calibratedAt = @now WHERE id = @id", {
+      ...next,
+      now: nowTs(),
+    }),
+    ...(await redetectWatering(next)),
+    statement("UPDATE hubs SET screenStale = 1"),
+  ]);
+  res.json(await db.get("SELECT * FROM sensors WHERE id = ?", sensor.id));
 });
 
 // GET one probe's raw story for the Probe section: its last `hours` of raw
 // millivolts (default 24, max 168), latest reading, calibration and noise.
-app.get("/api/sensors/:id/probe", (req, res) => {
-  const sensor = db.prepare("SELECT * FROM sensors WHERE id = ?").get(req.params.id);
+app.get("/api/sensors/:id/probe", async (req, res) => {
+  const sensor = await db.get("SELECT * FROM sensors WHERE id = ?", req.params.id);
   if (!sensor) return res.status(404).json({ error: "Sensor not found" });
   const hours = Math.min(168, Math.max(1, parseInt(req.query.hours) || 24));
-  const readings = db
-    .prepare("SELECT ts, mv FROM moisture_readings WHERE sensorId = ? AND ts >= ? ORDER BY ts")
-    .all(sensor.id, nowTs() - hours * HOUR);
-  const hub = db.prepare("SELECT * FROM hubs WHERE id = ?").get(sensor.hubId);
+  const readings = await db.all(
+    "SELECT ts, mv FROM moisture_readings WHERE sensorId = ? AND ts >= ? ORDER BY ts",
+    sensor.id,
+    nowTs() - hours * HOUR,
+  );
+  const hub = await db.get("SELECT * FROM hubs WHERE id = ?", sensor.hubId);
   const last = readings.at(-1) ?? null;
   res.json({
     sensor,
@@ -1062,32 +1161,33 @@ app.get("/api/sensors/:id/probe", (req, res) => {
 
 // PUT { name } names a hub after its room, e.g. "Landing". Every plant on the
 // hub shows this as its location (ESP-016). A blank name resets it to the ID.
-app.put("/api/hubs/:id", (req, res) => {
-  if (!db.prepare("SELECT 1 FROM hubs WHERE id = ?").get(req.params.id)) {
+app.put("/api/hubs/:id", async (req, res) => {
+  if (!(await db.get("SELECT 1 FROM hubs WHERE id = ?", req.params.id))) {
     return res.status(404).json({ error: "Hub not found" });
   }
   const text = (v) => (typeof v === "string" && v.trim() ? v.trim().slice(0, 60) : null);
-  db.prepare("UPDATE hubs SET name = COALESCE(?, id) WHERE id = ?").run(text(req.body?.name), req.params.id);
-  res.json(db.prepare("SELECT * FROM hubs WHERE id = ?").get(req.params.id));
+  await db.run("UPDATE hubs SET name = COALESCE(?, id) WHERE id = ?", text(req.body?.name), req.params.id);
+  await markScreensStale();
+  res.json(await db.get("SELECT * FROM hubs WHERE id = ?", req.params.id));
 });
 
 // DELETE a hub and everything it recorded: its probes, their readings, its
 // light/air readings and health history. Plants on it stay, unassigned, with
 // their care logs. A hub that is still plugged in comes back at its next
 // check-in as a new, unnamed hub with no history.
-app.delete("/api/hubs/:id", (req, res) => {
+app.delete("/api/hubs/:id", async (req, res) => {
   const id = req.params.id;
-  if (!db.prepare("SELECT 1 FROM hubs WHERE id = ?").get(id)) {
+  if (!(await db.get("SELECT 1 FROM hubs WHERE id = ?", id))) {
     return res.status(404).json({ error: "Hub not found" });
   }
-  db.transaction(() => {
-    db.prepare("DELETE FROM moisture_readings WHERE sensorId IN (SELECT id FROM sensors WHERE hubId = ?)").run(id);
-    db.prepare("DELETE FROM sensors WHERE hubId = ?").run(id);
-    db.prepare("DELETE FROM env_readings WHERE hubId = ?").run(id);
-    db.prepare("DELETE FROM hub_status WHERE hubId = ?").run(id);
-    db.prepare("DELETE FROM hubs WHERE id = ?").run(id);
-  })();
-  live.delete(id);
+  await db.batch([
+    statement("DELETE FROM moisture_readings WHERE sensorId IN (SELECT id FROM sensors WHERE hubId = ?)", id),
+    statement("DELETE FROM sensors WHERE hubId = ?", id),
+    statement("DELETE FROM env_readings WHERE hubId = ?", id),
+    statement("DELETE FROM hub_status WHERE hubId = ?", id),
+    statement("DELETE FROM live_samples WHERE hubId = ?", id),
+    statement("DELETE FROM hubs WHERE id = ?", id),
+  ]);
   res.json({ ok: true });
 });
 

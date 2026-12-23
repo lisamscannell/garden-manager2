@@ -90,7 +90,7 @@ pio device monitor          # serial log
 
 ## Where the code is
 
-- `server/db.js`: telemetry tables (search "Houseplant telemetry")
+- `server/migrate.js`: telemetry tables (search "Houseplant telemetry")
 - `server/index.js`: all telemetry routes (same heading)
 - `server/analytics.js`: moisture %, smoothing, watering detection, drying rate, status, DLI, VPD
 - `scripts/simulate-hub.js`: the fake hub; the comment at the top explains the model

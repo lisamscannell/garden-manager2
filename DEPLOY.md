@@ -31,7 +31,7 @@ These steps only need to be done once.
 SSH into the server and ensure these are installed:
 
 - **Node.js 20+** — `node --version`
-- **build-essential** — needed to compile `better-sqlite3`
+- **build-essential** — compiles native packages
 - **PM2** — process manager
 
 If not, install them:
@@ -110,7 +110,7 @@ After making code changes locally:
 
 1. Double-click **`ship.bat`** on your PC
    - Builds the React frontend (`npm run build`)
-   - Zips `dist/`, `server/db.js`, `server/index.js`, `package.json`, `package-lock.json`
+   - Zips `dist/`, `server/db.js`, `server/migrate.js`, `server/index.js`, `server/analytics.js`, `package.json`, `package-lock.json`
    - Uploads `garden-manager.zip` to the server via SFTP
    - Opens a PuTTY SSH session
 

@@ -1,6 +1,6 @@
 # Project Status
 
-**Last updated**: 2026-04-27
+**Last updated**: 2026-12-23
 
 ## Current Position
 
@@ -26,6 +26,8 @@
 
 ## In Progress
 
+- **Move from DigitalOcean to Vercel + Turso** (branch `turso`, ADR-005 and ESP-023). Done: new database client, live probe mode in the database, lighter hub check-ins. Next: Vercel setup (`/api` routing, page refreshes, production-only database credentials), then switch over with a fresh copy of the production database.
+
 - **ESPlants (houseplant telemetry)**: tracked separately in `docs/esplants/`. Start with `docs/esplants/README.md`. Merge its notes into `.context/` when handing the feature over.
 
 ## Next Up
@@ -48,7 +50,7 @@ src/pages/
 
 server/
 ├── index.js               [status: done — all REST endpoints]
-├── db.js                  [status: done — seeds, sowing_events, tasks, settings tables]
+├── db.js                  [status: done, connection and query helpers; tables are in migrate.js]
 └── garden.db              [status: live data]
 ```
 
