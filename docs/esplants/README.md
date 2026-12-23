@@ -53,11 +53,11 @@ Done:
 
 - HTTPS and more room (ESP-021): `SERVER_URL` starting with `https://` makes the hub use HTTPS, checked against Let's Encrypt's roots in `firmware/include/certs.h`. Tested on the dev board against production (`https://garden.mikechuck.com`, which answered "Cannot POST /api/telemetry" because that route isn't deployed yet), with the clock unset, and refused by a non-Let's Encrypt site. The `min_spiffs` partition gives the program 1.875 MB (55% used).
 
-- Real sensor code (`sensors_real.cpp`, ESP-022), now the default (`SIMULATE 0`). Run on the breadboard with the real OLED, button, VEML7700, SHT31-D, mux and one probe: about 2,750 mV dry and 1,044 mV in water (the water dip was measured with a separate test program). Readings and live mode reach the app on the dev server. Not yet tested: the other probes, all 16 channels in use at once.
+- Real sensor code (`sensors_real.cpp`, ESP-022), now the default (`SIMULATE 0`). Run on the breadboard with the real OLED, button, VEML7700, SHT31-D, mux and one probe: about 2,750 mV dry and 1,044 mV in water (the water dip was measured with a separate test program). Readings and live mode reach the app on the dev server. All the probes passed the `probe_test` bench firmware through the soldered mux (2026-12-22). Not yet tested: all 16 channels in use at once.
 - Hub wired through the perfboards (2026-12-21): I2C sensors, OLED, button, mux and one probe on channel 0 all work, and it uploads to the dev server. At the desk upstairs (-72 to -79 dBm) WiFi joins failed often; downstairs near the router it reads -45 dBm. A mux pushed in off by a pin reported steady fake readings on every channel; reseat the mux if unknown channels appear.
 
 Next:
-1. Calibrate and bench-test each probe
+1. Calibrate each probe
 2. Polish: CSV export link (the server route exists); °F/°C setting undecided
 3. Solder the boards (mux EN must go to GND); test print the enclosure (tolerance coupon first, see `ENCLOSURE.md`)
 4. Deploy (with Dad): server code, `HUB_KEY` in PM2, then flash the hub with `SERVER_URL "https://garden.mikechuck.com"` and the production key
@@ -84,6 +84,7 @@ Firmware (from `firmware/`; copy `include/secrets.example.h` to `include/secrets
 ```powershell
 pio run -t upload           # connects by itself within ~2 min; hold BOOT to make it instant
                             # WiFi is set up from a phone afterwards (Hubs page steps)
+pio run -e probe_test -t upload  # bench test for the mux and probes, no WiFi; run the line above to go back
 pio device monitor          # serial log
 ```
 
