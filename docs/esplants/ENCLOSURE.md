@@ -28,7 +28,7 @@ screen. Five printed parts; pot, saucer and soil cap screw to the back plate:
 | Part | Prints | Holds |
 |---|---|---|
 | Pot | upright, no supports (cone flares 6 deg; the rim collar is 45 deg) | Main board with the ESP32, header board with the mux, OLED behind a window just under the rim |
-| Saucer | upright, blades slope down and out at about 45 deg | SHT31 in moving air, below the ESP32 so its heat rises away |
+| Saucer | upright, **needs supports** under the louver blades (about 45 deg; they failed without) | SHT31 in moving air, below the ESP32 so its heat rises away |
 | Soil cap | top face down | VEML7700 under the light window, wake button |
 | Cable clamp | flat | Pinches the probe cables in the channel |
 | Back plate | flat | Two keyholes for the wall; spine the others screw to |
@@ -348,8 +348,10 @@ and the back plate follows the pot's outline. The only collisions reported are
 real ones: the 58 mm header board no longer fits when the pot is narrowed
 (r_bot 36) or the wall thickened (2.4 mm).
 
-**Printability fixes** (all printed without supports in the orientations
-below): the four insert bosses are filled out to the wall (no pockets where
+**Printability fixes** (meant to avoid supports in the orientations below. The
+saucer failed that test: its louvers came out bad without supports on 2026-12-23,
+PLA. The other parts haven't been printed yet, so don't assume they're fine
+without; keep the slicer preset's supports): the four insert bosses are filled out to the wall (no pockets where
 the round boss met the sloped wall), the rim pair with a 45 deg underside; the OLED pad's underside
 sloped 45 deg; the OLED window bevel raised from 30 to 45 deg so its top face
 doesn't sag; louver blades now 4 mm deep with a 4 mm drop (45 deg, was 7 deep
@@ -361,7 +363,7 @@ turned onto their print faces by `hardware/enclosure/orient_3mf.py`:
 | File | Prints | Size (mm) |
 |---|---|---|
 | `esplants_hub_pot.3mf` | upright on its floor | 104 x 52 x 118 tall |
-| `esplants_hub_saucer.3mf` | upright on its floor | 92 x 46 x 20 |
+| `esplants_hub_saucer.3mf` | upright on its floor, with supports | 92 x 46 x 20 |
 | `esplants_hub_soil_cap.3mf` | top face down | 99.4 x 49.7 x 5 |
 | `esplants_hub_back_plate.3mf` | outer face down | 104 x 138 x 18 |
 | `esplants_hub_cable_clamp.3mf` | on its back face | 49.4 x 5.5 x 3.0 |
