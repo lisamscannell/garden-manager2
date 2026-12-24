@@ -21,4 +21,14 @@ After changing `server/migrate.js`, put the Turso values in `.env` and run `npm 
 
 ## The plant hub
 
-The hub uploads to the address in `firmware/include/secrets.h`. If the site moves to another address, it needs flashing with the new one, and the new address needs a Let's Encrypt certificate.
+The hub uploads to the address in `firmware/include/secrets.h`. If the site moves to another address, it needs a build with the new one (published while the old address still works, or flashed over USB), and the new address needs a Let's Encrypt certificate.
+
+### Updating its firmware over WiFi
+
+1. Raise `FIRMWARE_VERSION` in `firmware/include/config.h`. The hub only installs a higher version, so to undo a change, publish the old code under a new, higher number.
+2. Run `npm run firmware:publish`. It needs PlatformIO and your `firmware/include/secrets.h`. It builds the firmware and uploads it to the address in `secrets.h`, without a push or a deployment.
+3. Leave the hub plugged in. It installs the update by itself, usually within a few minutes. The Hubs page shows the update as waiting, then the new version number.
+
+If the new version can't reach the site within 10 minutes, or restarts before it does, the hub goes back to the old version, and the Hubs page says so. It never tries that same build again: fix it and publish a higher version. This only checks the connection, so look at the readings after an update too.
+
+The build contains the hub key. Never commit it or put it anywhere public.

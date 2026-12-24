@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "crypto";
+import { createHash, timingSafeEqual } from "crypto";
 import express from "express";
 import { dirname } from "path";
 import { fileURLToPath } from "url";
@@ -303,6 +303,18 @@ function hubKeyMatches(given) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+// For the routes only the hub (or someone publishing its firmware) may use
+function requireHubKey(req, res, next) {
+  if (!process.env.HUB_KEY) {
+    return res.status(503).json({ error: "HUB_KEY is not set on the server" });
+  }
+  if (!hubKeyMatches(req.get("X-Hub-Key"))) {
+    return res.status(401).json({ error: "Bad or missing X-Hub-Key" });
+  }
+  next();
+}
+const isHubId = (v) => typeof v === "string" && /^[A-Za-z0-9_-]{1,32}$/.test(v);
+
 const upsertHub = (id, firmware, lastSeen) =>
   statement(
     `INSERT INTO hubs (id, name, firmware, lastSeen) VALUES (@id, @id, @firmware, @lastSeen)
@@ -427,17 +439,11 @@ async function ingestTelemetry(hubId, firmware, readings, system, now) {
   };
 }
 
-// POST telemetry from a hub (the only route the device uses). See
+// POST telemetry from a hub. See
 // docs/esplants/PLAN.md for the body format.
-app.post("/api/telemetry", async (req, res) => {
-  if (!process.env.HUB_KEY) {
-    return res.status(503).json({ error: "HUB_KEY is not set on the server" });
-  }
-  if (!hubKeyMatches(req.get("X-Hub-Key"))) {
-    return res.status(401).json({ error: "Bad or missing X-Hub-Key" });
-  }
-  const { hubId, firmware, readings, system } = req.body ?? {};
-  if (typeof hubId !== "string" || !/^[A-Za-z0-9_-]{1,32}$/.test(hubId)) {
+app.post("/api/telemetry", requireHubKey, async (req, res) => {
+  const { hubId, firmware, readings, system, failedUpdate } = req.body ?? {};
+  if (!isHubId(hubId)) {
     return res.status(400).json({ error: "hubId must be 1-32 letters, digits, - or _" });
   }
   // A day of 15-minute readings is 96; express.json's 100 kB body limit is the real cap.
@@ -474,7 +480,12 @@ app.post("/api/telemetry", async (req, res) => {
   );
   if (found.flat().length) await db.batch(found.flat());
 
+  // The hub went back to its old firmware because this build didn't work
+  if (typeof failedUpdate === "string") {
+    await db.run("UPDATE hub_firmware SET failed = 1 WHERE hubId = ? AND md5 = ? AND failed = 0", hubId, failedUpdate);
+  }
   const hub = await getHub(hubId);
+  const update = await waitingUpdate(hub);
   res.json({
     ok: true,
     now, // the hub sets its clock from this if internet time (NTP) doesn't answer
@@ -485,7 +496,64 @@ app.post("/api/telemetry", async (req, res) => {
     // For the hub's screen. Left out when nothing changed: the hub then keeps
     // showing the list it has.
     ...(sendScreen && { plants: await hubScreen(hubId, now) }),
+    ...(update && !update.failed && { update: { version: update.version, md5: update.md5, size: update.size } }),
   });
+});
+
+// ── Hub firmware updates (ESP-026) ────────────────────────────────────────────
+// `npm run firmware:publish` uploads a build here, the hub hears about it in the
+// reply to its next check-in, downloads it and installs it.
+
+// "0.10.0" is newer than "0.9.0": numeric compares the parts as numbers
+const isNewer = (a, b) => a.localeCompare(b, "en", { numeric: true }) > 0;
+
+// The published build if it's newer than what the hub runs, else null. Never an
+// older one: a hub flashed over USB with something newer must keep it. Runs at
+// every check-in, so it must not read the file itself.
+async function waitingUpdate(hub) {
+  const build = await db.get(
+    "SELECT version, md5, size, publishedAt, failed FROM hub_firmware WHERE hubId = ?",
+    hub.id,
+  );
+  return build && hub.firmware && isNewer(build.version, hub.firmware) ? build : null;
+}
+
+// PUT a build as the raw .bin file, replacing the one before. The key is checked
+// before the body is read. 1,966,080 bytes is the hub's program slot
+// (min_spiffs.csv); Vercel's own limit is 4.5 MB.
+app.put(
+  "/api/firmware/:hubId/:version",
+  requireHubKey,
+  express.raw({ type: "application/octet-stream", limit: 1966080 }),
+  async (req, res) => {
+    const { hubId, version } = req.params;
+    if (!isHubId(hubId) || !/^\d{1,5}\.\d{1,5}\.\d{1,5}$/.test(version)) {
+      return res.status(400).json({ error: "Needs a hub ID and a version like 1.2.3" });
+    }
+    // Every ESP32 program file starts with the byte E9
+    if (!Buffer.isBuffer(req.body) || req.body[0] !== 0xe9) {
+      return res.status(400).json({ error: "That isn't an ESP32 firmware file" });
+    }
+    const hub = await getHub(hubId);
+    if (hub?.firmware && !isNewer(version, hub.firmware)) {
+      return res.status(409).json({ error: `${hubId} already runs ${hub.firmware}; publish a higher version` });
+    }
+    const md5 = createHash("md5").update(req.body).digest("hex");
+    await db.run(
+      `INSERT OR REPLACE INTO hub_firmware (hubId, version, md5, size, publishedAt, data)
+       VALUES (@hubId, @version, @md5, @size, @publishedAt, @data)`,
+      { hubId, version, md5, size: req.body.length, publishedAt: nowTs(), data: req.body },
+    );
+    res.json({ ok: true, version, md5, size: req.body.length });
+  },
+);
+
+// GET the build, for the hub. no-store: the file contains the hub key, so no
+// cache along the way may keep a copy.
+app.get("/api/firmware/:hubId", requireHubKey, async (req, res) => {
+  const build = await db.get("SELECT data FROM hub_firmware WHERE hubId = ?", req.params.hubId);
+  if (!build) return res.status(404).json({ error: "No firmware published for this hub" });
+  res.set("Cache-Control", "private, no-store").type("application/octet-stream").send(Buffer.from(build.data));
 });
 
 // Plant + its sensor + the numbers for its card. Uses 30 days of history so a
@@ -957,7 +1025,8 @@ app.get("/api/hubs", async (req, res) => {
   const rows = await db.all("SELECT * FROM hubs ORDER BY id");
   const hubs = await Promise.all(
     rows.map(async (hub) => {
-      const [latestEnv, status, sensors] = await Promise.all([
+      const [update, latestEnv, status, sensors] = await Promise.all([
+        waitingUpdate(hub),
         db.get("SELECT ts, lux, tempC, rh FROM env_readings WHERE hubId = ? ORDER BY ts DESC LIMIT 1", hub.id),
         db.get("SELECT * FROM hub_status WHERE hubId = ? ORDER BY ts DESC LIMIT 1", hub.id),
         db.all(
@@ -969,6 +1038,7 @@ app.get("/api/hubs", async (req, res) => {
       ]);
       return {
         ...hub,
+        update, // newer firmware that isn't installed: { version, failed, ... } or null
         latestEnv: latestEnv ?? null,
         status: status ?? null,
         liveUntil: liveUntil(hub),
@@ -1184,6 +1254,7 @@ app.delete("/api/hubs/:id", async (req, res) => {
     statement("DELETE FROM env_readings WHERE hubId = ?", id),
     statement("DELETE FROM hub_status WHERE hubId = ?", id),
     statement("DELETE FROM live_samples WHERE hubId = ?", id),
+    statement("DELETE FROM hub_firmware WHERE hubId = ?", id),
     statement("DELETE FROM hubs WHERE id = ?", id),
   ]);
   res.json({ ok: true });

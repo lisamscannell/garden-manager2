@@ -84,6 +84,10 @@ function HubFacts({ hub, now }) {
     s?.rssi != null && ['WiFi', wifi(s.rssi)],
     s?.uptimeS != null && ['Running for', duration(s.uptimeS)],
     hub.firmware && ['Firmware', hub.firmware],
+    // Updates install by themselves (ESP-026); this only says where one stands
+    hub.update && ['Update', hub.update.failed
+      ? `${hub.update.version} didn't work, so the hub went back to ${hub.firmware}`
+      : `${hub.update.version} is waiting; the hub installs it by itself`],
     s?.buffered > 1 && ['Waiting to upload', `${s.buffered} readings`],
     env && ['Air now', [tempF(env.tempC), env.rh != null && `${Math.round(env.rh)}% humidity`, env.lux != null && `${Math.round(env.lux)} lux`].filter(Boolean).join(', ')],
   ].filter(Boolean)

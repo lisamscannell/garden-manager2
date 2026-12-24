@@ -6,6 +6,7 @@
 #include <math.h>
 #include "config.h"
 #include "display.h"
+#include "ota.h"
 #include "sensors.h"
 #include "uploader.h"
 
@@ -40,6 +41,7 @@ void setup() {
   Serial.begin(115200);
   delay(200);
   Serial.printf("\nESPlants hub %s, firmware %s%s\n", HUB_ID, FIRMWARE_VERSION, SIMULATE ? " (SIMULATED sensors)" : "");
+  otaBegin();  // before anything that could get stuck
   displayBegin();
   displayMessage("ESPlants", "Connecting to WiFi...");
   sensorsBegin();
@@ -77,6 +79,9 @@ void loop() {
     // Readings left over from a failed upload are retried here, once a minute
     noteLive(bufferedCount() ? uploadBuffered() : checkIn());
     nextCheckin = now + CHECKIN_INTERVAL_S;
+    // Not during live mode, and not while readings are still in RAM: the
+    // restart would lose them
+    if (liveUntil <= now && !bufferedCount()) installOfferedUpdate();
   }
 
   delay(50);

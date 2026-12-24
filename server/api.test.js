@@ -2,6 +2,7 @@
 // and the app do.
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -90,6 +91,47 @@ test('live samples calibrate a probe and never reach the history', async () => {
   assert.equal(await history(), before)
   await api('POST', '/hubs/hub-t/live', { minutes: 0 })
   assert.deepEqual((await api('GET', '/hubs/hub-t/live')).body, { liveUntil: 0, samples: [] })
+})
+
+test('firmware is published, offered and downloaded only with the hub key', async () => {
+  const build = Buffer.alloc(1_200_000, 7)
+  build[0] = 0xe9
+  const firmware = (method, path, key, body) =>
+    fetch(`http://localhost:${PORT}/api/firmware/${path}`, {
+      method,
+      headers: { 'Content-Type': 'application/octet-stream', ...(key && { 'X-Hub-Key': key }) },
+      body,
+    })
+  const publish = (version, body = build) => firmware('PUT', `hub-ota/${version}`, 'test-key', body)
+  const checkIn = async (version, extra) =>
+    (await api('POST', '/telemetry', { hubId: 'hub-ota', firmware: version, readings: [], ...extra })).body.update
+
+  assert.equal(await checkIn('0.9.0'), undefined)
+  for (const key of [undefined, 'wrong-key']) {
+    assert.equal((await firmware('PUT', 'hub-ota/0.10.0', key, build)).status, 401)
+    assert.equal((await firmware('GET', 'hub-ota', key)).status, 401)
+  }
+  assert.equal((await firmware('GET', 'hub-ota', 'test-key')).status, 404) // the refused ones weren't saved
+  assert.equal((await publish('0.10.0', Buffer.from('<html>'))).status, 400)
+  assert.equal((await publish('latest')).status, 400)
+  assert.equal((await publish('0.9.0')).status, 409)
+  assert.equal((await publish('0.10.0')).status, 200)
+
+  const md5 = createHash('md5').update(build).digest('hex')
+  assert.deepEqual(await checkIn('0.9.0'), { version: '0.10.0', md5, size: build.length })
+  const download = await firmware('GET', 'hub-ota', 'test-key')
+  assert.match(download.headers.get('Cache-Control'), /no-store/)
+  assert.ok(Buffer.from(await download.arrayBuffer()).equals(build))
+
+  const shown = async () => (await api('GET', '/hubs')).body.find(h => h.id === 'hub-ota').update
+  assert.equal((await shown()).failed, 0)
+  assert.equal(await checkIn('0.9.0', { failedUpdate: md5 }), undefined) // it went back: not offered again
+  assert.equal((await shown()).failed, 1)
+  assert.equal((await publish('0.10.1')).status, 200) // a new build clears that
+  assert.equal((await checkIn('0.9.0')).version, '0.10.1')
+  assert.equal(await checkIn('0.10.1'), undefined) // installed
+  assert.equal(await checkIn('0.11.0'), undefined) // flashed over USB: never offered an older one
+  assert.equal(await shown(), null)
 })
 
 test('two copies of one upload record a watering once', async () => {

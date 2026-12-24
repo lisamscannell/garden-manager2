@@ -116,16 +116,19 @@ void displayMessage(const char *title, const char *line1, const char *line2, con
   show();
 }
 
+void displayMessageEnd() {
+  showingMessage = false;
+  onSinceMs = millis();
+  openInfo();
+  drawnMs = 0;  // redraw now
+}
+
 void displaySetPlants(const char *name, const ScreenPlant *list, int count) {
   strlcpy(hubName, name, sizeof hubName);
   plantCount = min(count, NUM_CHANNELS);
   for (int i = 0; i < plantCount; i++) plants[i] = list[i];
-  if (showingMessage) {
-    // First time: the info page takes over from the startup message
-    showingMessage = false;
-    onSinceMs = millis();
-    openInfo();
-  }
+  // First time: the info page takes over from the startup message
+  if (showingMessage) displayMessageEnd();
   drawnMs = 0;  // redraw now
 }
 

@@ -4,7 +4,8 @@
 // This hub's ID. It never changes when the hub is renamed in the app, and each
 // board needs its own. The Node simulator uses hub-1, so the dev board is hub-2.
 #define HUB_ID "hub-2"
-#define FIRMWARE_VERSION "0.1.0"
+// Raise this for every build you publish: a hub only installs a higher one.
+#define FIRMWARE_VERSION "0.2.0"
 
 // 1 = made-up readings (no sensors needed), 0 = the real mux and I2C sensors.
 #define SIMULATE 0
@@ -24,6 +25,12 @@
 // else to do; while running, check-ins come every minute, so 3 missed.
 #define REJOIN_AT_START_S 30
 #define REJOIN_RUNNING_S (3 * 60)
+
+// Updates over WiFi (ota.cpp). A new version that hasn't reached Garden Manager
+// this long after starting is given up on, and the hub goes back to the old one.
+#define OTA_CONFIRM_S (10 * 60)
+// After a download that failed, wait this long before trying it again.
+#define OTA_RETRY_S (15 * 60)
 
 // Readings kept in RAM while the server can't be reached. 96 = 24 hours at
 // 15 minutes. Oldest are dropped first. They are lost if the power goes out.

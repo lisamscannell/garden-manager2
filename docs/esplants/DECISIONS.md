@@ -393,3 +393,25 @@ Same format as `.context/DECISIONS.md`, which covers the rest of the app.
 **Decision**: The hub keeps its connection open between posts, and opens a new one if the last post was more than 10 s ago. The server or router may have silently dropped an idle connection, which would look like a failed upload and switch the hub to its backup address.
 
 **Consequences**: (+) Measured on the hub at -67 dBm: a sample every 2 s, and at least 7 in any 15 s. One-minute check-ins still open a new connection each time.
+
+---
+
+## ESP-026: Firmware updates over WiFi
+
+**Date**: 2026-12-23
+**Status**: Accepted
+
+**Context**: Once the hub is installed, a USB cable is no way to update it. The compiled firmware contains the hub key, and the GitHub repo is public, so a build can't be committed or served openly. A bad build must not leave the hub unreachable.
+
+**Decision**:
+- `npm run firmware:publish` builds the firmware and uploads it to the server the build reports to. The build is stored in the database (`hub_firmware`), one per hub because the hub's ID is compiled in. It's about 1.1 MB, under Vercel's 4.5 MB limit for requests and replies. Vercel Blob would have added a package, a store and another secret; moving the key out of the build would have added a setup step to every hub.
+- Publishing and downloading both need the hub key, and the download is marked `no-store`.
+- Publishing is the approval: the hub installs by itself. The app has no login, so an Install button would have been open to anyone with the address.
+- Every reply to an upload or check-in names the waiting build (`version`, `md5`, `size`), read without loading the file. Only a higher version is offered, so a hub flashed over USB with something newer isn't put back.
+- The hub starts an update only when live mode is off and no readings are waiting in RAM. It checks the size and MD5, and the chip checks the program's own checksum. After a failed download it waits 15 minutes.
+- A new version is on trial until Garden Manager accepts an upload from it. After 10 minutes, or any restart before that, the ESP32's bootloader starts the old version. The installed Arduino core supports this, but it confirms new versions by itself before `setup()` unless `verifyRollbackLater()` returns true (`ota.cpp`).
+- The hub remembers the MD5 of a build it gave up on, never installs it again, and reports it, so the Hubs page can say so.
+
+**Tested on the hub** (against a local server, over HTTP): an update from 0.1.1 to 0.1.2; a corrupted download and one cut off halfway, both refused, with the retry 15 minutes later working; an offer during live mode, held until it ended; a build with a wrong server address, which went back after 10 minutes and wasn't offered again. The hub then updated itself to 0.2.0, which reports to the live site.
+
+**Consequences**: (+) No USB after the first version with this. (-) The trial only proves the hub can connect, not that its sensors work. (-) If the site or WiFi is down, or the hub is unplugged, in the first minutes after an update, a good build is given up on too; publish it again under a higher version. (-) Readings taken during a trial that fails are lost. (-) Anyone with the hub key can publish firmware, not just send readings.

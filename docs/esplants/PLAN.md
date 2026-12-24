@@ -96,13 +96,15 @@ care_events (id, plantId, ts, type, source, note)
                                               -- source: 'detected' | 'manual'
 hub_status (hubId, ts, rssi, uptimeS, freeHeap, buffered, resetReason)
                                               -- one row per upload that carried readings
+hub_firmware (hubId, version, md5, size, publishedAt, failed, data)
+                                              -- the newest published build for each hub (ESP-026)
 ```
 The device sends raw millivolts and the server applies calibration. That way recalibrating a probe never requires reflashing, and the old data can be reinterpreted.
 
 Volume: 16 probes every 15 minutes is about 1,500 rows a day, roughly 560k a year. That's fine for SQLite with the indexes. Retention or downsampling can wait.
 
 ### API
-**`POST /api/telemetry`** is the only route the device uses.
+**`POST /api/telemetry`** is the route the device uses for everything but downloading an update.
 - Header `X-Hub-Key` must match `process.env.HUB_KEY`; otherwise the request gets a 401.
 - Do not put the key in the `settings` table. `GET /api/settings` returns that table to anyone.
 - Body (batched, so the hub can upload a backlog after an outage and the simulator can backfill):
@@ -119,9 +121,14 @@ Volume: 16 probes every 15 minutes is about 1,500 rows a day, roughly 560k a yea
 - `ts` is Unix seconds (the ESP32 gets the time over NTP). Missing channels are simply omitted.
 - Optional `"system": { "rssi": -63, "uptimeS": 86400, "freeHeap": 190000, "buffered": 0, "resetReason": "POWERON" }`, stored in `hub_status` when the upload has readings.
 - **Check-in:** between 15-minute readings the hub posts `"readings": []` once a minute. That updates `lastSeen` and lets it hear about live mode quickly.
-- **Response:** `{ ok, now, inserted, skipped, liveUntil, name, plants }`. `liveUntil` is a Unix time, or 0. `now` is the server's clock, which the hub uses if internet time doesn't answer at startup. `name` and `plants` (`[{ name, pct, status, days }]`, thirstiest first) are for the hub's screen (ESP-019); `plants` is left out of a check-in when nothing changed (ESP-023).
+- **Response:** `{ ok, now, inserted, skipped, liveUntil, name, plants, update }`. `liveUntil` is a Unix time, or 0. `now` is the server's clock, which the hub uses if internet time doesn't answer at startup. `name` and `plants` (`[{ name, pct, status, days }]`, thirstiest first) are for the hub's screen (ESP-019); `plants` is left out of a check-in when nothing changed (ESP-023). `update` (`{ version, md5, size }`) is only there when a newer firmware build is waiting (ESP-026).
+- Optional `"failedUpdate": "<md5>"`: a build the hub gave up on. The server stops offering it, and the Hubs page says it didn't work.
 - **Live probe mode:** while `liveUntil` is in the future, the hub samples every ~2 s and posts single readings with `"live": true` (moisture only is fine). The server keeps these in `live_samples` for the Live Probe page, apart from the history, so dunking a probe doesn't look like a watering. Each live response carries the current `liveUntil`; 0 means stop.
 - Upsert the hub (lastSeen, firmware). Auto-create a `sensors` row for any hub/channel it hasn't seen before, left unassigned. Insert all rows in one transaction, then run watering detection on the affected sensors.
+
+**Firmware updates (ESP-026)**, both behind `X-Hub-Key`, because a build contains that key:
+- `PUT /api/firmware/:hubId/:version`: publish a build (the raw `.bin`), replacing the one before. Refuses (409) a version that isn't higher than what the hub runs. Used by `npm run firmware:publish`.
+- `GET /api/firmware/:hubId`: the file, for the hub.
 
 Read/manage routes:
 - `GET/POST/PUT/DELETE /api/plants` (plants need a `profileId`)
@@ -170,6 +177,7 @@ firmware/
   src/sensors_sim.cpp     # simulation model (section 2)
   src/sensors_real.cpp    # mux + I2C reads (section 1)
   src/uploader.cpp        # NTP, RAM ring buffer (~24 h), batched POST, retry with backoff
+  src/ota.cpp             # updates over WiFi: install, trial, going back
   src/display.cpp         # SSD1306 pages, GPIO33 wake, 30 s timeout
 ```
 Use HTTPS to the production server with `WiFiClientSecure`, checked against the Let's Encrypt roots (ISRG Root X1 and X2, Root YR and YE, in `include/certs.h`) instead of `setInsecure()`. Done: see ESP-021.
@@ -179,7 +187,7 @@ Use HTTPS to the production server with `WiFiClientSecure`, checked against the 
 ## 5. Deployment
 The site runs on Vercel and updates with every push to `main`; see `DEPLOY.md`.
 - **Production address: `https://garden.mikechuck.com`** (confirmed Dec 2026; Let's Encrypt certificate from YR2 under Root YR, cross-signed by ISRG Root X1). The hub's `SERVER_URL` for production is that address; it then talks HTTPS and checks the certificate against `firmware/include/certs.h` (ESP-021).
-- **`firmware/` is never deployed.** It only gets onto the hub over USB.
+- **A push never deploys `firmware/`.** It gets onto the hub over USB, or over WiFi with `npm run firmware:publish` (`DEPLOY.md`).
 
 ---
 

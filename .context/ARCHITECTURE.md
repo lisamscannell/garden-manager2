@@ -76,6 +76,7 @@ localStorage is used as a fast read cache for frost dates and zip code (written 
 | GET | `/api/settings` | All settings as `{ key: value }` |
 | PUT | `/api/settings` | Upsert one or more settings |
 | POST | `/api/telemetry` | Readings from a plant hub (needs the `X-Hub-Key` header) |
+| PUT, GET | `/api/firmware/:hubId` | Publish and download a hub's firmware (needs the `X-Hub-Key` header) |
 | GET, POST, PUT, DELETE | `/api/plants` | Houseplants; also `/readings`, `/cycles`, `/environment`, `/events` and `/export.csv` for each plant |
 | GET, POST, PUT, DELETE | `/api/profiles` | Care profiles |
 | GET, PUT, DELETE | `/api/hubs` | Plant hubs; also `/status` and `/live` for each hub |
@@ -84,7 +85,7 @@ localStorage is used as a fast read cache for frost dates and zip code (written 
 
 The Houseplants routes are described in `docs/esplants/PLAN.md`, section 3.
 
-Only `/api/telemetry` checks a key. There is no login, so anyone with the site's address can read and change the data.
+Only `/api/telemetry` and `/api/firmware` check a key. There is no login, so anyone with the site's address can read and change the data.
 
 ---
 
@@ -112,7 +113,7 @@ settings (key PK, value)
 
 -- Houseplants (details in docs/esplants/PLAN.md)
 care_profiles, plants, hubs, sensors, moisture_readings, env_readings,
-hub_status, live_samples, care_events
+hub_status, live_samples, hub_firmware, care_events
 ```
 
 **Notes**: `seasons` is stored as a JSON string; serialization handled in `server/index.js` `toRow`/`fromRow` helpers. Sowing event IDs are generated as `YYMMDD-{seedRowId}-{count}`.

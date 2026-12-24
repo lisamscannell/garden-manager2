@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "node --test server/*.test.js src/houseplants/**/*.test.js",
+    "firmware:publish": "node scripts/publish-firmware.js",
     "sim": "node --env-file-if-exists=.env scripts/simulate-hub.js",
     "migrate": "node --env-file-if-exists=.env server/migrate.js"
   },

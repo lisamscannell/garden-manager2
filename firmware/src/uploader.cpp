@@ -10,6 +10,7 @@
 #include <math.h>
 #include "certs.h"
 #include "display.h"
+#include "ota.h"
 #include "secrets.h"
 #include "uploader.h"
 
@@ -164,6 +165,12 @@ static HTTPClient http;
 static uint32_t lastPostMs = 0;
 #define KEEP_CONNECTION_MS 10000
 
+// The update offered in the last reply (ESP-026); version is empty if none
+static struct {
+  String version, md5;
+  size_t size;
+} offer;
+
 // Posts one body to one address. Returns liveUntil from the reply, or -1 on any failure.
 static long postTo(const char *url, const String &body) {
   if (WiFi.status() != WL_CONNECTED) return -1;
@@ -188,7 +195,9 @@ static long postTo(const char *url, const String &body) {
     return -1;
   }
   lastGotThroughMs = millis();
-  // Reply: { ok, now, inserted, skipped, liveUntil, name, plants: [{ name, pct, status, days }] }
+  otaConfirm();  // this firmware can reach Garden Manager, so it's a keeper
+  // Reply: { ok, now, inserted, skipped, liveUntil, name, plants: [{ name, pct, status, days }],
+  //          update: { version, md5, size } }
   JsonDocument doc;
   if (deserializeJson(doc, reply)) return 0;
   if (time(nullptr) < 1700000000 && doc["now"].is<uint32_t>()) {
@@ -197,6 +206,9 @@ static long postTo(const char *url, const String &body) {
     Serial.println("Clock set from Garden Manager");
   }
   lastContactTs = time(nullptr);
+  offer.version = doc["update"]["version"] | "";
+  offer.md5 = doc["update"]["md5"] | "";
+  offer.size = doc["update"]["size"] | 0;
   if (doc["plants"].is<JsonArray>()) {
     ScreenPlant list[NUM_CHANNELS];
     int n = 0;
@@ -225,10 +237,42 @@ static long post(const String &body) {
   return postTo(SERVERS[server], body);
 }
 
+void installOfferedUpdate() {
+  static uint32_t failedMs = 0;  // when a download last failed, 0 = it hasn't
+  if (!offer.version.length() || offer.md5 == otaFailedMd5()) return;
+  if (failedMs && millis() - failedMs < OTA_RETRY_S * 1000UL) return;
+  Serial.printf("Update %s offered, %u bytes\n", offer.version.c_str(), (unsigned)offer.size);
+  displayMessage("Updating", ("to version " + offer.version).c_str(), "Takes a few minutes.", "Don't unplug me!");
+
+  // Same server and certificate check as the readings
+  const char *url = SERVERS[server];
+  const bool secure = strncmp(url, "https://", 8) == 0;
+  if (secure) secureClient.setCACert(LETS_ENCRYPT_ROOTS);
+  http.useHTTP10(true);  // HTTP 1.0 can't send a file in "chunks", which otaInstall doesn't unpack
+  http.setTimeout(15000);
+  http.begin(secure ? (WiFiClient &)secureClient : plainClient, String(url) + "/api/firmware/" HUB_ID);
+  http.addHeader("X-Hub-Key", HUB_KEY);
+  bool installed = otaInstall(http, offer.md5, offer.size);
+  http.end();
+  http.useHTTP10(false);
+  secureClient.stop();  // a half-read download must not be reused for the next post
+  plainClient.stop();
+  if (installed) {
+    Serial.println("Update installed; restarting into it");
+    ESP.restart();
+  }
+  failedMs = millis() | 1;       // | 1: never 0
+  lastGotThroughMs = millis();  // the download took a while; no need to rejoin WiFi for that
+  displayMessageEnd();
+}
+
 uint32_t lastContact() { return lastContactTs; }
 
 static String header() {
-  return "{\"hubId\":\"" HUB_ID "\",\"firmware\":\"" FIRMWARE_VERSION "\",";
+  String s = "{\"hubId\":\"" HUB_ID "\",\"firmware\":\"" FIRMWARE_VERSION "\",";
+  // Tells the Hubs page that an update didn't work and this is the old version
+  if (otaFailedMd5().length()) s += "\"failedUpdate\":\"" + otaFailedMd5() + "\",";
+  return s;
 }
 
 long uploadBuffered() {

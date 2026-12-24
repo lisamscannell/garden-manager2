@@ -18,8 +18,9 @@ struct ScreenPlant {
 void displayBegin();
 
 // A full-screen message while the hub starts up or waits in WiFi setup.
-// Stays on until the plant pages take over.
+// Stays on until the plant pages take over, or displayMessageEnd.
 void displayMessage(const char *title, const char *line1, const char *line2 = "", const char *line3 = "");
+void displayMessageEnd();
 
 // From the server's reply: the room name and the hub's plants.
 void displaySetPlants(const char *hubName, const ScreenPlant *plants, int count);

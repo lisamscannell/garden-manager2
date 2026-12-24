@@ -24,6 +24,10 @@ long uploadBuffered();                 // everything buffered; cleared on succes
 long checkIn();                        // empty upload: "still here"
 long postLive(const int16_t *mv);      // one live-mode probe sample, never stored
 
+// Downloads and installs the firmware update the server's last reply offered,
+// if any, then restarts into it. Returns if there's none or it didn't work.
+void installOfferedUpdate();
+
 // When the server last answered (Unix seconds, 0 = not yet). Each answer
 // also updates the screen's plant list.
 uint32_t lastContact();

@@ -79,6 +79,7 @@ npm run lint      # Run ESLint
 npm test          # Run the unit and API tests
 npm run preview   # Preview production build
 npm run migrate   # Create or update the database tables
+npm run firmware:publish   # Build the plant hub's firmware and send it out over WiFi (see DEPLOY.md)
 npm run sim -- --backfill 30d --setup   # Fake plant hub data (needs npm run dev and HUB_KEY in .env)
 ```
 

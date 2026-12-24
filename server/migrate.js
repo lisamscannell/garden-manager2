@@ -219,6 +219,23 @@ await db.run(`
   ) WITHOUT ROWID
 `)
 
+// The newest firmware build published for each hub (ESP-026). Each hub has its
+// own, because a build has its hub's ID in it. The file (data) also contains the
+// hub key, so it must only ever be sent to someone who already has that key.
+// failed: 1 = the hub tried this build, couldn't reach us with it, and went back.
+// data stays the last column, so reading the others doesn't load the whole file.
+await db.run(`
+  CREATE TABLE IF NOT EXISTS hub_firmware (
+    hubId       TEXT PRIMARY KEY,
+    version     TEXT NOT NULL,
+    md5         TEXT NOT NULL,
+    size        INTEGER NOT NULL,
+    publishedAt INTEGER NOT NULL,
+    failed      INTEGER NOT NULL DEFAULT 0,
+    data        BLOB NOT NULL
+  )
+`)
+
 // Everything that happens to a plant: watered, repotted, fertilized, moved,
 // pruned, or a free-text note. Shown as markers on the charts. source is
 // 'detected' (found in the moisture data) or 'manual' (logged in the app).
