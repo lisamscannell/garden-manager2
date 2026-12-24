@@ -1,12 +1,12 @@
 // Creates any missing tables and columns. Safe to run again: it only adds what
-// isn't there. `npm run dev` and `npm start` run it first; for the hosted
-// database, run `npm run migrate` with its address and token set.
+// isn't there. `npm run dev` runs it first; for the hosted database,
+// run `npm run migrate` with its address and token set.
 import db, { statement } from './db.js'
 
-const columnsOf = async table => (await db.all(`PRAGMA table_info(${table})`)).map(c => c.name)
 // column is its name and type, e.g. 'skipYear INTEGER'
 async function addColumn(table, column) {
-  if (!(await columnsOf(table)).includes(column.split(' ')[0])) {
+  const existing = await db.all(`PRAGMA table_info(${table})`)
+  if (!existing.some(c => c.name === column.split(' ')[0])) {
     await db.run(`ALTER TABLE ${table} ADD COLUMN ${column}`)
   }
 }
@@ -97,10 +97,6 @@ await db.run(`
     feedEveryWeeks  REAL
   )
 `)
-for (const col of ['soakToPct REAL', 'rhMin REAL', 'rhMax REAL', 'tempMinC REAL', 'tempMaxC REAL', 'feedEveryWeeks REAL']) {
-  await addColumn('care_profiles', col)
-}
-
 // Starter profiles. The numbers are general houseplant guidance:
 //   dryThresholdPct  ask for water at or below this calibrated %
 //   soakToPct        a thorough watering should bring it up to about this %
@@ -124,21 +120,6 @@ if (!(await db.get('SELECT 1 FROM care_profiles'))) {
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `
   await db.batch(STARTERS.map(row => statement(seed, ...row)))
-} else {
-  // Dev databases from before ESP-014: give the starters their new settings
-  const fill = `
-    UPDATE care_profiles SET soakToPct = ?, tempMinC = ?, tempMaxC = ?, feedEveryWeeks = ?
-    WHERE id = ? AND soakToPct IS NULL AND tempMinC IS NULL AND feedEveryWeeks IS NULL
-  `
-  for (const r of STARTERS) await db.run(fill, r[4], r[9], r[10], r[11], r[0])
-  // ESP-015: humidity replaced the VPD range. Give the starters theirs, then
-  // drop the old columns (dev data only; this never shipped).
-  const fillRh = 'UPDATE care_profiles SET rhMin = ?, rhMax = ? WHERE id = ? AND rhMin IS NULL AND rhMax IS NULL'
-  for (const r of STARTERS) await db.run(fillRh, r[7], r[8], r[0])
-  const profileCols = await columnsOf('care_profiles')
-  for (const col of ['vpdMin', 'vpdMax']) {
-    if (profileCols.includes(col)) await db.run(`ALTER TABLE care_profiles DROP COLUMN ${col}`)
-  }
 }
 
 await db.run(`
@@ -153,24 +134,6 @@ await db.run(`
   )
 `)
 
-// Dev databases from before ESP-011 kept targets on each plant. Point those
-// plants at the profile they were copied from (or the first one), then drop
-// the old per-plant columns. Never shipped, so this only touches dev data.
-await addColumn('plants', 'profileId TEXT REFERENCES care_profiles(id)')
-const plantCols = await columnsOf('plants')
-if (plantCols.includes('careProfile')) {
-  await db.run(`
-    UPDATE plants SET profileId = COALESCE(
-      (SELECT id FROM care_profiles WHERE name = plants.careProfile),
-      (SELECT id FROM care_profiles ORDER BY name LIMIT 1))
-    WHERE profileId IS NULL
-  `)
-}
-// ESP-016 also dropped the per-plant location: a plant's location is its hub's name
-for (const col of ['dryThresholdPct', 'careProfile', 'dliMin', 'dliMax', 'vpdMin', 'vpdMax', 'location']) {
-  if (plantCols.includes(col)) await db.run(`ALTER TABLE plants DROP COLUMN ${col}`)
-}
-
 // A hub's name is the room it's in ("Landing"), and it doubles as the
 // location of every plant whose probe is on it (ESP-016). Until it's named,
 // name is just the hub's ID.
@@ -182,10 +145,6 @@ await db.run(`
     lastSeen INTEGER
   )
 `)
-if ((await columnsOf('hubs')).includes('location')) {
-  await db.run('ALTER TABLE hubs DROP COLUMN location')
-}
-
 // liveUntil: live probe mode is on until then (Unix seconds, 0 = off).
 // screenStale: 1 = something the hub's screen shows has changed, so send its
 // plant list with the next check-in instead of waiting for the next reading.
@@ -217,14 +176,10 @@ await db.run(`
     dryMv   REAL,
     wetMv   REAL,
     active  INTEGER NOT NULL DEFAULT 1,
-    calibratedAt INTEGER,
+    calibratedAt INTEGER, -- when dryMv or wetMv last changed (Unix seconds)
     UNIQUE (hubId, channel)
   )
 `)
-// When the dry/wet points last changed (Unix seconds), so the Probe section
-// can say "calibrated 3 weeks ago"
-await addColumn('sensors', 'calibratedAt INTEGER')
-
 // The primary keys double as the (sensorId, ts) / (hubId, ts) indexes, and they
 // make uploads safe to repeat: if the hub re-sends a batch because it never got
 // the reply, INSERT OR IGNORE skips rows it already has.
@@ -278,16 +233,6 @@ await db.run(`
   )
 `)
 await db.run('CREATE INDEX IF NOT EXISTS idx_care_plant_ts ON care_events (plantId, ts)')
-
-// care_events replaced watering_events before ESPlants shipped; carry over any
-// dev data from the older table.
-if (await db.get("SELECT 1 FROM sqlite_master WHERE name = 'watering_events'")) {
-  await db.batch([
-    statement(`INSERT OR IGNORE INTO care_events (id, plantId, ts, type, source)
-      SELECT id, plantId, ts, 'watered', source FROM watering_events`),
-    statement('DROP TABLE watering_events'),
-  ])
-}
 
 // Add plannedSowDate to existing databases that predate this column
 await addColumn('sowing_events', 'plannedSowDate TEXT')

@@ -249,8 +249,6 @@ function DailyTasks() {
         }
       })
 
-      const startedThisYear = new Set(Object.keys(latestSowBySeed))
-
       // Weeks until first frost — current year only, no rollover
       const firstFrostStored = localStorage.getItem('firstFrostDate')
       let weeksToFirstFrost = null

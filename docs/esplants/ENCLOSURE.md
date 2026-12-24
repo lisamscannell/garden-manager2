@@ -125,7 +125,7 @@ hole). A square block rather than a round
 boss so it prints cleanly with the back plate lying flat. The light window and
 button sit either side of it; the block is 11.5 mm from the VEML7700 board and
 12.9 mm from the button nut. The cap comes off with this one screw; the back
-plate's screws stay put. Screenshot: `hardware/enclosure/pass6_cap_screws_top.png`.
+plate's screws stay put.
 
 ## Interfaces (measure before freezing)
 
@@ -185,7 +185,7 @@ thin shell (it had left only about 0.7 mm there before); now it cuts into solid
 everywhere. Checked in Fusion: a 26.7 x 19.26 glass block and the board fit
 without touching the pot, the board seats on 92 mm2 of pad, a 1 mm ray grid
 over x +/-26, y 80 to 125 finds no opening outside the window, and no printed
-parts interfere. Screenshots: `hardware/enclosure/pass8_oled_*.png`.
+parts interfere.
 
 Lowered 5 mm (2026-12-17): `oled_y` 100 to 95 mm. The header pins with wire
 connectors on them now clear the ESP32's top end by only 0.8 mm (5.8 mm at
@@ -244,7 +244,7 @@ layout:
 Every size is a user parameter (Modify > Change Parameters): `relief_depth`
 (how far the glass, ribbon and pins can stand proud of the board), `slot_w`,
 `glass_slack`, `glass_top_gap`, `glass_h` and `va_dy` (where the glass and viewing area sit),
-`win_margin`, `pcb_clear`. Screenshots: `hardware/enclosure/oled_frame_*.png`.
+`win_margin`, `pcb_clear`.
 The same layout is now in the pot (see Mounting above).
 
 ## Button
@@ -388,7 +388,8 @@ back plate changed), pass 12 (probe pins one row forward for the pass-through
 row; pot, saucer, back plate and clamp changed, header posts moved onto
 the board's hole grid, clear of the mux), pass 13 (main board centered for the
 narrower ESP32; only the back plate changed), pass 14 (tested hole sizes: inserts 4.2, M2 1.8,
-button 12.2; all five parts changed); screenshots `hardware/enclosure/pass*_*.png`.
+button 12.2; all five parts changed). Screenshots of each
+pass were removed on 2026-12-23; they are in the git history.
 
 ## Tolerance coupon (2026-12-16, updated 2026-12-17 for inserts, 2026-12-19 for the 7 mm header posts)
 

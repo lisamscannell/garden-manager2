@@ -2,7 +2,7 @@
 // these turn the raw samples into what the Calibrate and Live Probe pages show.
 // Pure functions, so they're unit tested (live.test.js).
 
-export const STEADY_MV = 40 // last 5 samples within this range = the reading has settled
+const STEADY_MV = 40 // last 5 samples within this range = the reading has settled
 const STALE_AFTER = 15 // seconds without a sample = the stream has stopped
 const TRACE_POINTS = 30 // about the last minute
 

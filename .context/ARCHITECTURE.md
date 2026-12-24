@@ -56,7 +56,7 @@ localStorage is used as a fast read cache for frost dates and zip code (written 
 - `server/analytics.js`: the plant math (moisture %, watering detection, drying rate, light), no database access
 - `api/index.js`: hands the Express app to Vercel
 - `server/db.js`: database connection and the `all` / `get` / `run` / `batch` helpers (all need `await`)
-- `server/migrate.js`: creates tables and columns; run by `npm run dev`, `npm start` and `npm run migrate`
+- `server/migrate.js`: creates tables and columns; run by `npm run dev` and `npm run migrate`
 
 **Endpoints**:
 | Method | Path | Purpose |

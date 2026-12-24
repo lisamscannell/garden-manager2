@@ -7,11 +7,10 @@
 //   ISRG Root X2  ECDSA, until 2040 SHA-256 69:72:9B:8E:...:3C:CB:14:70
 //   Root YR       RSA, until 2045   SHA-256 E5:7B:7E:6F:...:EB:F4:A8:6F
 //   Root YE       ECDSA, until 2045 SHA-256 E1:4F:FC:AD:...:AA:5D:56:66
-// rentontrack.org (Dec 2026) is issued by YR1 under Root YR, and sends Root YR
-// cross-signed by X1, so X1 covers it today; Root YR keeps it working once
+// garden.mikechuck.com (Dec 2026, on Vercel) is issued by YE1 under Root YE,
+// cross-signed by X2, so X2 covers it today; Root YE keeps it working once
 // Let's Encrypt stops cross-signing. Downloaded from
-// https://letsencrypt.org/certificates/ (X1 also matches Windows' trusted root
-// store; Root YR's key matches the cross-signed copy the server sends).
+// https://letsencrypt.org/certificates/
 static const char LETS_ENCRYPT_ROOTS[] = R"PEM(
 -----BEGIN CERTIFICATE-----
 MIIFazCCA1OgAwIBAgIRAIIQz7DSQONZRGPgu2OCiwAwDQYJKoZIhvcNAQELBQAw

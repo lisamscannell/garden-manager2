@@ -72,6 +72,3 @@ npm run lint
 
 ### garden.db not found / empty data
 **Fix**: The DB file is at `server/garden.db` and is created automatically by `server/migrate.js`, which `npm run dev` runs first. Running it again never deletes data. The local file only has test data; Lisa's real data is on the live site.
-
-### `npm run lint` reports `startedThisYear` in DailyTasks.jsx
-A known leftover: an unused variable. It doesn't affect the app.

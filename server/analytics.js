@@ -143,7 +143,7 @@ const MAX_STEP = 30 * 60 // longer gaps between readings count as outages, not t
 // water. Fits pct = a·e^(−kt) (a straight line through ln(pct)) from 2 h after
 // watering, when drainage is done. An estimate: real pots only roughly
 // follow an exponential, so label it "est." in the UI.
-export function halfLifeDays(points, startTs) {
+function halfLifeDays(points, startTs) {
   const pts = points.filter(p => p.ts >= startTs + 2 * HOUR && p.pct > 1)
   if (pts.length < 8 || pts.at(-1).ts - pts[0].ts < 6 * HOUR) return null
   const t = pts.map(p => (p.ts - pts[0].ts) / DAY)
@@ -162,7 +162,7 @@ export function halfLifeDays(points, startTs) {
 
 // Stats for one cycle. points: [{ ts, pct }] from this cycle only;
 // env: [{ ts, lux, vpdKpa }] from the same span.
-export function cycleStats(points, env, startTs, thresholdPct) {
+function cycleStats(points, env, startTs, thresholdPct) {
   const early = points.filter(p => p.ts <= startTs + 3 * HOUR)
   const peak = Math.max(...(early.length ? early : points.slice(0, 1)).map(p => p.pct))
   // Reading closest to 2 h after watering: what's left once excess water has drained

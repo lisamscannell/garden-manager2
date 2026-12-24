@@ -1,4 +1,3 @@
-import cors from "cors";
 import { timingSafeEqual } from "crypto";
 import express from "express";
 import { dirname } from "path";
@@ -25,7 +24,6 @@ import db, { statement } from "./db.js";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
 const app = express();
-app.use(cors());
 app.use(express.json());
 
 // seasons is stored as a JSON string in SQLite; convert in/out
