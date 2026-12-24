@@ -71,7 +71,7 @@ src/houseplants/                 everything new; Lisa's src/pages is untouched
 | `/plants` | PlantList | Cards, thirstiest first. Header: Add plant, Hubs |
 | `/plants/:id` | PlantDetail | Everything about one plant (section 4) |
 | `/plants/profiles` | ProfileList | Care profiles: list, create, edit, delete (ESP-011) |
-| `/plants/hubs` | HubSetup | Hubs, channels, assign probes, calibrate, hub health |
+| `/plants/hubs` | HubSetup | Hubs, channels, assign probes, calibrate, hub health, firmware version and waiting update |
 | `/plants/hubs/:hubId/live` | LiveProbe | Raw mV streaming every ~2 s |
 
 - **Views get URLs; edits don't.** Real routes for anything you'd bookmark or

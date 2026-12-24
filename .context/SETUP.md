@@ -20,6 +20,8 @@ npm install
 
 None required for the garden pages. To work on the Houseplants pages with the hub or the simulator, copy `.env.example` to `.env` and set `HUB_KEY`.
 
+To build or update the hub's firmware you also need PlatformIO and `firmware/include/secrets.h`; see "The plant hub" in `DEPLOY.md`.
+
 Leave `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` out. With them set, `npm run dev` uses the **live** database, and anything you try changes the real data.
 
 ## Running Locally

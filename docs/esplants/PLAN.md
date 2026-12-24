@@ -186,7 +186,7 @@ Use HTTPS to the production server with `WiFiClientSecure`, checked against the 
 
 ## 5. Deployment
 The site runs on Vercel and updates with every push to `main`; see `DEPLOY.md`.
-- **Production address: `https://garden.mikechuck.com`** (confirmed Dec 2026; Let's Encrypt certificate from YR2 under Root YR, cross-signed by ISRG Root X1). The hub's `SERVER_URL` for production is that address; it then talks HTTPS and checks the certificate against `firmware/include/certs.h` (ESP-021).
+- **Production address: `https://garden.mikechuck.com`** (confirmed Dec 2026; Let's Encrypt certificate from YE1 under Root YE, cross-signed by ISRG Root X2). The hub's `SERVER_URL` for production is that address; it then talks HTTPS and checks the certificate against `firmware/include/certs.h` (ESP-021).
 - **A push never deploys `firmware/`.** It gets onto the hub over USB, or over WiFi with `npm run firmware:publish` (`DEPLOY.md`).
 
 ---

@@ -56,7 +56,7 @@ Done:
 - Real sensor code (`sensors_real.cpp`, ESP-022), now the default (`SIMULATE 0`). Run on the breadboard with the real OLED, button, VEML7700, SHT31-D, mux and one probe: about 2,750 mV dry and 1,044 mV in water (the water dip was measured with a separate test program). Readings and live mode reach the app on the dev server. All the probes passed the `probe_test` bench firmware through the soldered mux (2026-12-22). Not yet tested: all 16 channels in use at once.
 - Hub wired through the perfboards (2026-12-21): I2C sensors, OLED, button, mux and one probe on channel 0 all work, and it uploads to the dev server. At the desk upstairs (-72 to -79 dBm) WiFi joins failed often; downstairs near the router it reads -45 dBm. A mux pushed in off by a pin reported steady fake readings on every channel; reseat the mux if unknown channels appear.
 
-- Deployed (2026-12-23): the app is live on Vercel (`DEPLOY.md`), and the hub uploads to `https://garden.mikechuck.com`. Live mode sends a sample every 2 s there (ESP-025), and check-ins only carry the plant list when it changed (ESP-023). No probes are connected to the live site yet.
+- Deployed (2026-12-23): the app is live on Vercel (`DEPLOY.md`), and the hub uploads to `https://garden.mikechuck.com`. Live mode sends a sample every 2 s there (ESP-025), and check-ins only carry the plant list when it changed (ESP-023). One probe (channel 0) is connected, not yet calibrated or assigned.
 
 - Firmware updates over WiFi (ESP-026): `npm run firmware:publish`, steps in `DEPLOY.md`. The hub installs a higher version by itself and goes back to the old one if it can't connect. The hub runs 0.2.1, which it downloaded from the live site. Its first try stopped partway; the second worked.
 

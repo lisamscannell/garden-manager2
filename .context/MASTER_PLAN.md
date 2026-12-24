@@ -98,6 +98,7 @@ A vegetable garden management app for Lisa (New Boston, MI — last frost ~May 1
 
 - [x] Houseplants pages: plants, care profiles, hubs, calibration, live probe view
 - [x] Hub firmware, uploading to the live site
+- [x] Firmware updates over WiFi (ESP-026)
 - [ ] Calibrate the probes and assign them to plants
 
 The rest of the plan, open items and later ideas are in `docs/esplants/README.md` and `docs/esplants/IDEAS.md`.

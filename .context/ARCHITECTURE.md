@@ -76,7 +76,8 @@ localStorage is used as a fast read cache for frost dates and zip code (written 
 | GET | `/api/settings` | All settings as `{ key: value }` |
 | PUT | `/api/settings` | Upsert one or more settings |
 | POST | `/api/telemetry` | Readings from a plant hub (needs the `X-Hub-Key` header) |
-| PUT, GET | `/api/firmware/:hubId` | Publish and download a hub's firmware (needs the `X-Hub-Key` header) |
+| PUT | `/api/firmware/:hubId/:version` | Publish a hub's firmware (needs the `X-Hub-Key` header) |
+| GET | `/api/firmware/:hubId` | Download it, for the hub (needs the `X-Hub-Key` header) |
 | GET, POST, PUT, DELETE | `/api/plants` | Houseplants; also `/readings`, `/cycles`, `/environment`, `/events` and `/export.csv` for each plant |
 | GET, POST, PUT, DELETE | `/api/profiles` | Care profiles |
 | GET, PUT, DELETE | `/api/hubs` | Plant hubs; also `/status` and `/live` for each hub |
@@ -125,6 +126,7 @@ hub_status, live_samples, hub_firmware, care_events
 3. User saves data → POST/PUT to API → API writes to the database → response updates local React state
 4. DailyTasks "What needs starting?" reads frost dates from localStorage for date math, then fetches seeds + sowing events from API
 5. The plant hub posts readings every 15 minutes and checks in every minute → API stores them and looks for waterings → the Houseplants pages re-fetch every 5 minutes
+6. `npm run firmware:publish` stores a firmware build in the database → the reply to the hub's next check-in mentions it → the hub downloads and installs it (`DEPLOY.md`)
 
 ## External Dependencies
 

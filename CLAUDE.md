@@ -47,7 +47,7 @@ The app is live at `https://garden.mikechuck.com` with Lisa's real data. See `DE
 - **Every push to `main` updates the live site.** Run `npm test` and `npm run build` first, and ask before pushing.
 - **Keep the live database keys out of `.env`.** With `TURSO_DATABASE_URL` set there, `npm run dev`, the simulator and any test data go into the real database. Without it, the app uses the local file `server/garden.db`.
 - **Changing tables:** edit `server/migrate.js`, try it locally, then run `npm run migrate` against the live database before pushing code that needs the change. Vercel doesn't run it.
-- **Never commit** `.env`, `firmware/include/secrets.h` or a database file. The GitHub repo is public.
+- **Never commit** `.env`, `firmware/include/secrets.h`, a firmware build (it contains the hub key) or a database file. The GitHub repo is public.
 - **Don't uninstall the Turso integration in Vercel.** That deletes the live database.
 
 ## Reference
