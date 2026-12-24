@@ -157,13 +157,22 @@ static int server = 0;  // the one in use
 // travels in a header, so it must never go to the internet unencrypted.
 static WiFiClientSecure secureClient;
 static WiFiClient plainClient;
+// Kept between posts so live samples share one connection: opening a secure one
+// takes seconds on weak WiFi. After a longer quiet spell it's opened afresh,
+// because the server or router may have dropped the old one without a word.
+static HTTPClient http;
+static uint32_t lastPostMs = 0;
+#define KEEP_CONNECTION_MS 10000
 
 // Posts one body to one address. Returns liveUntil from the reply, or -1 on any failure.
 static long postTo(const char *url, const String &body) {
   if (WiFi.status() != WL_CONNECTED) return -1;
   const bool secure = strncmp(url, "https://", 8) == 0;
   if (secure) secureClient.setCACert(LETS_ENCRYPT_ROOTS);
-  HTTPClient http;
+  if (millis() - lastPostMs > KEEP_CONNECTION_MS) {
+    secureClient.stop();
+    plainClient.stop();
+  }
   http.setTimeout(15000);
   http.begin(secure ? (WiFiClient &)secureClient : plainClient, String(url) + "/api/telemetry");
   http.addHeader("Content-Type", "application/json");
@@ -172,7 +181,8 @@ static long postTo(const char *url, const String &body) {
   // Any HTTP reply, even an error, proves the network works (for the watchdog)
   if (code > 0) lastGotThroughMs = millis();
   String reply = code > 0 ? http.getString() : http.errorToString(code);
-  http.end();
+  http.end();  // leaves the connection open if the server allows it
+  lastPostMs = millis();
   if (code != 200) {
     Serial.printf("Upload to %s failed (%d): %s\n", url, code, reply.c_str());
     return -1;

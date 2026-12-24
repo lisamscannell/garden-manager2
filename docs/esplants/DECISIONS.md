@@ -378,3 +378,16 @@ Same format as `.context/DECISIONS.md`. Fold these in when handing the feature o
 **Decision**: `secrets.h` can also set `SERVER_URL_BACKUP`. When an upload to one address fails (no connection, bad certificate, or any reply but 200), the hub sends it to the other and stays there until the next 15-minute reading, when it tries `SERVER_URL` first again.
 
 **Consequences**: (+) Until the switchover, `garden.mikechuck.com` answers 404 and uploads go to the test address; once it serves the new app, the hub moves over by itself within 15 minutes. (-) The hub key is sent to both addresses, so both must be ours.
+
+---
+
+## ESP-025: One connection for live samples
+
+**Date**: 2026-12-23
+**Status**: Accepted
+
+**Context**: Over HTTPS, live samples arrived every 4 to 5 s instead of every 2, because each post opened a new secure connection. Calibration needs three samples within 15 s.
+
+**Decision**: The hub keeps its connection open between posts, and opens a new one if the last post was more than 10 s ago. The server or router may have silently dropped an idle connection, which would look like a failed upload and switch the hub to its backup address.
+
+**Consequences**: (+) Measured on the hub at -67 dBm: a sample every 2 s, and at least 7 in any 15 s. One-minute check-ins still open a new connection each time.
