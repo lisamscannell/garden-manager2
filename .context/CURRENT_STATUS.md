@@ -27,11 +27,10 @@
 - **2026-12**: Houseplants (ESPlants): plants, care profiles, hubs, calibration and live probe pages, plus the ESP32 hub and its firmware. See `docs/esplants/README.md`
 - **2026-12-23**: Live site moved from DigitalOcean to Vercel and Turso, at `garden.mikechuck.com` (ADR-005, ADR-006). The hub uploads there
 
-- **2026-12-23**: The hub can update its firmware over WiFi (ESP-026): `npm run firmware:publish`, steps in `DEPLOY.md`
+- **2026-12-23**: The hub can update its firmware over WiFi (ESP-026): `npm run firmware:publish`, steps in `DEPLOY.md`. Live, and the hub has updated itself from the live site to 0.2.1
 
 ## In Progress
 
-- **Hub firmware updates**: committed, not deployed yet. Before the push, run `npm run migrate` on the live database (new table `hub_firmware`): without the table, every hub upload fails. After it, publish a 0.2.1 to check an update from the live site.
 - **Shutting down the old DigitalOcean copy**: compare its data with the live site one last time first.
 - **ESPlants**: the hub is live, but no probes are calibrated or assigned yet. Its docs stay in `docs/esplants/`, because they cover hardware and firmware too.
 

@@ -58,15 +58,14 @@ Done:
 
 - Deployed (2026-12-23): the app is live on Vercel (`DEPLOY.md`), and the hub uploads to `https://garden.mikechuck.com`. Live mode sends a sample every 2 s there (ESP-025), and check-ins only carry the plant list when it changed (ESP-023). No probes are connected to the live site yet.
 
-- Firmware updates over WiFi (ESP-026): `npm run firmware:publish`, steps in `DEPLOY.md`. The hub installs a higher version by itself and goes back to the old one if it can't connect. The hub runs 0.2.0, the first version with it. Tested on the hub with a local server; not yet tested: downloading from the live site, which needs the new server code deployed first.
+- Firmware updates over WiFi (ESP-026): `npm run firmware:publish`, steps in `DEPLOY.md`. The hub installs a higher version by itself and goes back to the old one if it can't connect. The hub runs 0.2.1, which it downloaded from the live site. Its first try stopped partway; the second worked.
 
 Next:
-1. After the next push: publish a 0.2.1 to check an update from the live site, before the hub is installed
-2. Temperature and humidity dropped out for 11 minutes during the update tests (2026-12-23) and came back by themselves. Cause unknown; check the SHT31's connection
-3. Calibrate each probe
-4. Polish: CSV export link (the server route exists); °F/°C setting undecided
-5. Solder the boards (mux EN must go to GND); print the enclosure (hole sizes are set from test prints, see `ENCLOSURE.md`)
-6. Six test plants (Basil, Fiddle Leaf Fig, Aloe, Rosemary, Bird of Paradise, Mint) sit on hub-2's probes in the dev database for the screen; delete them when done
+1. Temperature and humidity dropped out for 11 minutes during the update tests (2026-12-23) and came back by themselves. Cause unknown; check the SHT31's connection
+2. Calibrate each probe
+3. Polish: CSV export link (the server route exists); °F/°C setting undecided
+4. Solder the boards (mux EN must go to GND); print the enclosure (hole sizes are set from test prints, see `ENCLOSURE.md`)
+5. Six test plants (Basil, Fiddle Leaf Fig, Aloe, Rosemary, Bird of Paradise, Mint) sit on hub-2's probes in the dev database for the screen; delete them when done
 
 Open items:
 - Parts: ordered 2026-12-04; sensors, mux, probes, cables and the OLED have arrived. Enclosure hardware (inserts, screws) is listed in `ENCLOSURE.md` and not bought yet.

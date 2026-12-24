@@ -414,4 +414,6 @@ Same format as `.context/DECISIONS.md`, which covers the rest of the app.
 
 **Tested on the hub** (against a local server, over HTTP): an update from 0.1.1 to 0.1.2; a corrupted download and one cut off halfway, both refused, with the retry 15 minutes later working; an offer during live mode, held until it ended; a build with a wrong server address, which went back after 10 minutes and wasn't offered again. The hub then updated itself to 0.2.0, which reports to the live site.
 
+**Tested from the live site** (0.2.0 to 0.2.1, over HTTPS at -69 dBm): the first download stopped partway and was refused, for an unknown reason. The second, after restarting the hub, took 26 s and worked.
+
 **Consequences**: (+) No USB after the first version with this. (-) The trial only proves the hub can connect, not that its sensors work. (-) If the site or WiFi is down, or the hub is unplugged, in the first minutes after an update, a good build is given up on too; publish it again under a higher version. (-) Readings taken during a trial that fails are lost. (-) Anyone with the hub key can publish firmware, not just send readings.

@@ -5,7 +5,7 @@
 // board needs its own. The Node simulator uses hub-1, so the dev board is hub-2.
 #define HUB_ID "hub-2"
 // Raise this for every build you publish: a hub only installs a higher one.
-#define FIRMWARE_VERSION "0.2.0"
+#define FIRMWARE_VERSION "0.2.1"
 
 // 1 = made-up readings (no sensors needed), 0 = the real mux and I2C sensors.
 #define SIMULATE 0
