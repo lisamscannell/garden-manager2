@@ -1,12 +1,14 @@
 # Deploying Garden Manager
 
-## Vercel + Turso (where the app is moving)
+## Vercel + Turso (the live site)
 
-`vercel.json` holds the setup: Vite builds the frontend, and every `/api` request runs `api/index.js`, which is the Express app. It runs in Ohio (`cle1`), next to the Turso database.
+`vercel.json` holds the setup: Vite builds the frontend, and every `/api` request runs `api/index.js`, which is the Express app. It runs in Virginia (`iad1`), next to the Turso database, `garden-db`.
+
+The Vercel project is `garden-manager2`, and every push to `main` updates the site. `garden-db` was created through Vercel's Turso integration: **uninstalling that integration deletes the database**.
 
 Set these in the Vercel project, for the **Production** environment only, so preview sites can't change real data:
 
-- `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`: from the Turso dashboard
+- `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`: from `garden-db` on Vercel's Storage page
 - `HUB_KEY`: the same value as in the hub's `firmware/include/secrets.h`
 
 After changing tables in `server/migrate.js`, put the Turso values in `.env` and run `npm run migrate`. Vercel doesn't run it.
