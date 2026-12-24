@@ -1,11 +1,13 @@
 # Architecture Decision Records
 
+Decisions about the houseplants feature (ESP-001 and up) are in `docs/esplants/DECISIONS.md`.
+
 ---
 
 ## ADR-001: SQLite + Express backend over localStorage-only
 
 **Date**: ~2026-03
-**Status**: Accepted
+**Status**: Accepted; the better-sqlite3 driver was replaced in ADR-005
 
 **Context**:
 Initial plan was localStorage-only persistence. As the data model grew (seeds, sowing events, tasks), localStorage became limiting — no relational queries, no cross-tab consistency, size limits.
@@ -70,7 +72,7 @@ Garden tasks (fertilize, water, harden off) apply to a specific planting instanc
 - (+) Correct modeling — tasks are per-planting, not per-variety
 - (-) Cannot create a task without first creating a sowing event
 
-**Relevant code**: `server/db.js` (schema), `server/index.js` (task endpoints with JOIN)
+**Relevant code**: `server/migrate.js` (schema), `server/index.js` (task endpoints with JOIN)
 
 ---
 
@@ -103,7 +105,7 @@ Store frost dates as `MM-DD` (e.g. `"05-10"`). When used for date math, append t
 **Status**: Accepted (replaces the better-sqlite3 part of ADR-001)
 
 **Context**:
-The app is moving to Vercel so Lisa can own it. Vercel can't keep a SQLite file between requests, so the data has to live in a hosted database.
+The app moved to Vercel so Lisa can own it. Vercel can't keep a SQLite file between requests, so the data has to live in a hosted database.
 
 **Decision**:
 Use `@libsql/client` everywhere. It opens the local file in development and a hosted Turso database when `TURSO_DATABASE_URL` is set. The schema moved from `db.js` to `migrate.js`, so it isn't re-checked every time Vercel starts the server.
@@ -122,6 +124,32 @@ Use `@libsql/client` everywhere. It opens the local file in development and a ho
 
 ---
 
+## ADR-006: Host on Vercel, with Turso through its integration
+
+**Date**: 2026-12-23
+**Status**: Accepted
+
+**Context**:
+The site ran on a DigitalOcean server that Lisa didn't own, and updates were built and uploaded by hand.
+
+**Decision**:
+Host the site in Lisa's Vercel account (project `garden-manager2`), connected to her GitHub repo. The database (`garden-db`) comes from Vercel's Turso integration, which adds its address and token to the project. Both run in Virginia, close to each other.
+
+**Rationale**:
+- Lisa owns and controls all of it
+- Pushing to `main` is the whole deployment
+- One account shows the site, its settings, and the database's usage and billing
+
+**Consequences**:
+- (+) No server to maintain
+- (-) A bad push reaches the live site, so test before pushing
+- (-) Uninstalling the integration deletes the database
+- (-) The server can run as several copies, so nothing can be kept in its memory between requests (see ESP-023)
+
+**Relevant code**: `vercel.json`, `api/index.js`, `DEPLOY.md`
+
+---
+
 <!-- Copy the template above for each new decision.
-     Number sequentially: ADR-006, ADR-007, etc.
+     Number sequentially: ADR-007, ADR-008, etc.
      When a decision is reversed, set Status to "Superseded by ADR-XXX" -->

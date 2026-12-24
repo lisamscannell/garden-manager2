@@ -80,13 +80,38 @@ A vegetable garden management app for Lisa (New Boston, MI — last frost ~May 1
 **Goal**: Wrap up loose ends and build the Home page
 
 ### 5.1 Home Page
-- [ ] Summary of today's most urgent tasks
+- [x] Summary of today's most urgent tasks ("Action Needed" and "Watch This Week", built 2026-04-27)
 - [ ] Quick stats: seeds in inventory, active starts, days until last frost
+  - Partly built: active starts, days until last frost and pending tasks are shown; seeds in inventory isn't
 - [ ] Link to each section
+  - Partly built: the cards open Tasks and Starts
 
 ### 5.2 Event Tracking (from original roadmap)
 - [ ] Detailed per-sowing event log with timestamped entries
 - [ ] Tie to sowing status transitions (e.g. "germinated on 03/15")
+
+---
+
+## Phase 6: Houseplants (ESPlants)
+
+**Goal**: Show which houseplants need water, using soil probes on an ESP32 hub
+
+- [x] Houseplants pages: plants, care profiles, hubs, calibration, live probe view
+- [x] Hub firmware, uploading to the live site
+- [ ] Calibrate the probes and assign them to plants
+
+The rest of the plan, open items and later ideas are in `docs/esplants/README.md` and `docs/esplants/IDEAS.md`.
+
+---
+
+## Phase 7: Move to Vercel and Turso
+
+**Goal**: Put the live site and its data in Lisa's own accounts
+
+- [x] Database client that works with a local file and Turso (ADR-005)
+- [x] Live site on Vercel, updated by every push to `main` (ADR-006)
+- [x] Data moved and compared with the old site
+- [ ] Shut down the old DigitalOcean copy
 
 ---
 
@@ -100,6 +125,8 @@ Phase 1 (Frost Dates) ──► Phase 2 (Seed Inventory) ──► Phase 3 (Seed
                                                                 │
                                                                 ▼
                                                         Phase 5 (Polish)
+
+Phases 6 and 7 were built separately and don't block Phase 5.
 ```
 
 ## Risk Areas
@@ -107,5 +134,7 @@ Phase 1 (Frost Dates) ──► Phase 2 (Seed Inventory) ──► Phase 3 (Seed
 | Risk | Impact | Mitigation |
 |------|--------|------------|
 | Frost date math edge cases (year rollover) | Med | Tested manually; DailyTasks handles both spring and fall frost |
-| SQLite file not found / corrupted | High | db.js creates tables on startup; garden.db is gitignored |
+| SQLite file not found / corrupted | High | `migrate.js` creates missing tables and never deletes data; the live database is on Turso, and the local file only has test data |
 | Mobile usability | Med | Test on phone regularly; mobile-first CSS |
+| No login on the site | Med | None yet: anyone with the address can read and change the data. Only hub uploads need a key |
+| Live data changed by accident during development | High | Keep the Turso keys out of `.env`; see `SETUP.md` |

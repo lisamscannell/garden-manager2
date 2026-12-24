@@ -1,10 +1,11 @@
 # ESPlants: UI architecture
 
-How the Houseplants pages are organized, before any of them get built. The goal
+How the Houseplants pages are organized. Written before they were built, and
+updated since; anything not built yet says so. The goal
 is a structure that can grow into the ideas in `IDEAS.md` without a rewrite,
 while still reading like the rest of Garden Manager for Lisa.
 
-Status: **agreed 2026-12-04** (ESP-007 to ESP-010). Visual design: `UI_DESIGN.md`.
+Status: **agreed 2026-12-04** (ESP-007 to ESP-010), build order steps 1 to 8 done. Visual design: `UI_DESIGN.md`.
 
 ---
 
@@ -42,15 +43,17 @@ src/houseplants/                 everything new; Lisa's src/pages is untouched
     LiveProbe.jsx                /plants/hubs/:hubId/live?ch=N (ESP-017)
   sections/                      the blocks PlantDetail is made of (see section 4)
     CycleSection.jsx  HistorySection.jsx  EnvironmentSection.jsx
-    CareLogSection.jsx  ProbeSection.jsx
+    CareLogSection.jsx  ProbeSection.jsx  CareCheckSection.jsx  ProfileSection.jsx
   charts/                        the chart engine (section 5)
-    XYChart.jsx  Sparkline.jsx  BarChart.jsx  CalendarHeatmap.jsx
+    XYChart.jsx  Sparkline.jsx  CalendarHeatmap.jsx      (BarChart was planned, not built)
     scale.js                     pure math: linear scales, nice ticks, time ticks
   components/                    small shared bits
-    StatusChip.jsx  MoistureBar.jsx  StatTile.jsx  Section.jsx  EmptyState.jsx
+    SoilColumn.jsx  Field.jsx  RangeField.jsx  ProfileFacts.jsx  EsplantsMark.jsx
   lib/
     api.js                       every fetch() for the feature, one function per route
     format.js                    times ("3 h ago"), units, °C/°F, "est." labels
+    careCheck.js                 the Care check's sentences and advice (ESP-014)
+    live.js  useLiveProbe.js     live probe mode (ESP-017)
     useWidth.js                  measures a container so charts fill it
     usePolling.js                re-fetch on an interval while the page is open
   houseplants.css                all feature styles; existing variables + chart colors
@@ -75,7 +78,7 @@ src/houseplants/                 everything new; Lisa's src/pages is untouched
   go "back" to (a plant, the hub page). Editing uses the existing page-as-form
   pattern: PlantDetail renders `<PlantForm>` in place of itself.
 - **Add plant** is PlantList rendering `<PlantForm>` (same pattern as SeedInventory).
-- A small Houseplants sub-nav (Plants, Profiles, later Hubs) sits above every
+- A small Houseplants sub-nav (Plants, Profiles, Hubs) sits above every
   page in the section. Units are a single toggle (section 8).
 
 ---
@@ -160,20 +163,21 @@ decision record with the section 9 items). The engine is small on purpose:
 ## 6. Data flow
 
 ```
-SQLite ──► server/analytics.js ──► /api/... JSON ──► lib/api.js ──► page useState ──► sections/charts (props)
+database ──► server/analytics.js ──► /api/... JSON ──► lib/api.js ──► page useState ──► sections/charts (props)
 ```
 
 - **Pages own the data.** Each page fetches what it needs on mount (the
   existing convention) and passes it down as props. Sections and charts never
   fetch.
-- **The server does the science.** New endpoints planned for the UI:
-  - `GET /api/plants/:id/cycles?count=10`: cycles split at waterings, each with
+- **The server does the science.** Endpoints planned for the UI:
+  - `GET /api/plants/:id/cycles?count=8` (built): cycles split at waterings, each with
     stats (length, peak, drain-off, rate, half-life, avg DLI/VPD, hours below
     threshold) and its points re-based to hours since watering
-  - `?maxPoints=` on readings: server downsamples so a 90-day chart sends a few
+  - `?maxPoints=` on readings (not built yet): server downsamples so a 90-day chart sends a few
     hundred points, not 8,600
-- **Freshness.** `usePolling` re-fetches every 60 s on PlantList and PlantDetail
-  (readings arrive every 15 min; the status must flip to "No data" on its own),
+- **Freshness.** `usePolling` re-fetches every 5 minutes on PlantList and PlantDetail
+  (readings arrive every 15 min; the status must flip to "No data" on its own, and
+  each refresh rereads 30 days of history, ESP-023), every 30 s on the Hubs page,
   every 2 s on LiveProbe. Polling pauses while the tab is hidden.
 - **Saving** follows the existing pattern: `fetch` → on success update local
   state → `alert()` on failure.
@@ -199,17 +203,17 @@ Designed up front, because hardware makes these common:
 ## 8. Formatting and units
 
 - All formatting goes through `lib/format.js`, never inline in components.
-- **(decide)** Temperature: °F (Michigan) or °C? Proposal: one `tempUnit`
-  setting stored like frost dates (settings table + localStorage cache), default °F.
+- Temperature is shown in °F (ESP-009). The `tempUnit` setting to switch to °C isn't
+  built yet: it would be stored like frost dates (settings table + localStorage cache).
 - Estimates (DLI, VPD, half-life) carry an "est." label and a tooltip saying why.
-- An optional **"Show raw values"** toggle (localStorage) adds mV next to % everywhere,
+- An optional **"Show raw values"** toggle (localStorage, not built yet) adds mV next to % everywhere,
   the closest thing to Gaggiuino's debug view without cluttering the default.
 
 ---
 
 ## 9. Convention changes this needs
 
-These need entries in `DECISIONS.md` (ESP-007+) once agreed:
+Agreed and recorded in `DECISIONS.md` (ESP-007 and ESP-008):
 
 1. **Feature folder** `src/houseplants/` instead of more files in `src/pages/`.
    Why: ~25 files with shared charts would swamp `src/pages/`, and one folder is
@@ -236,6 +240,8 @@ These need entries in `DECISIONS.md` (ESP-007+) once agreed:
 
 Vertical slices, each usable on its own:
 
+Steps 1 to 8 are done. From step 9, the raw-values toggle and the CSV export link are left.
+
 1. **Skeleton:** folder, route, nav link, `api.js`, `format.js`, `houseplants.css`
 2. **PlantList:** cards with StatusChip, MoistureBar, Sparkline
 3. **PlantForm:** add/edit with care-profile presets
@@ -246,8 +252,8 @@ Vertical slices, each usable on its own:
 8. **Probe section, hub health, LiveProbe page**
 9. **Polish:** raw-values toggle, CSV export link, empty-state copy
 
-## Open questions (decide)
+## Questions, now decided
 
-1. °F or °C by default?
-2. PlantDetail as one scrolling page (proposed) or tabs?
-3. Agree to the three convention changes in section 9?
+1. °F or °C by default? °F (ESP-009).
+2. PlantDetail as one scrolling page (proposed) or tabs? One scrolling page (ESP-010).
+3. Agree to the three convention changes in section 9? Yes (ESP-007, ESP-008).

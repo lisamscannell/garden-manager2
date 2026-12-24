@@ -2,19 +2,24 @@
 
 ## High-Level Overview
 
-Full-stack app: React SPA frontend + Express REST API backend + SQLite database. In dev, Vite and Express run concurrently on separate ports; in production, Express serves the built React app.
+Full-stack app: a React single-page app, an Express REST API, and a SQLite-based database. The same code runs in both places; only what serves it changes.
 
 ```
-Browser (React SPA)
-    │  fetch('/api/...')
-    ▼
-Express API (server/index.js :3001)
-    │  @libsql/client
-    ▼
-SQLite: server/garden.db in development, a hosted Turso database when TURSO_DATABASE_URL is set
+                     Development                     Live site (garden.mikechuck.com)
+Browser              Vite, port 5173                 Vercel, built files from dist/
+   │ fetch('/api/...')
+   ▼
+Express API          node server/index.js, :3001     Vercel function, api/index.js
+   │ @libsql/client
+   ▼
+Database             server/garden.db (a file)       Turso, hosted ("garden-db")
+
+ESPlants hub (ESP32) ── POST /api/telemetry ──► Express API
 ```
 
-localStorage is used as a fast read cache for frost dates and zip code (written on save, read on startup). The canonical source is SQLite.
+The database client uses Turso when `TURSO_DATABASE_URL` is set, and the local file otherwise. See `DEPLOY.md` for the live site.
+
+localStorage is used as a fast read cache for frost dates and zip code (written on save, read on startup). The canonical source is the database.
 
 ## Components
 
@@ -25,18 +30,20 @@ localStorage is used as a fast read cache for frost dates and zip code (written 
 **Key files**:
 - `src/App.jsx` — root component, nav shell, route definitions, loads settings from API on mount
 - `src/index.css` — global styles and CSS design tokens
-- `src/App.css` — app shell layout (nav, page-content)
+- `src/App.css` — app shell layout and the styles for the garden pages
+- `src/houseplants/`: everything for the Houseplants pages, including its own CSS
 
 **Routes**:
 | Path | Component | Status |
 |------|-----------|--------|
-| `/` | Home | Stub |
+| `/` | Home (dashboard) | Done |
 | `/tasks` | DailyTasks | Done |
 | `/seeds` | SeedInventory | Done |
-| `/starts` | SeedStarts | Stub (workflow lives in SeedInventory) |
+| `/starts` | SeedStarts | Done |
 | `/frost` | FrostDates ("My Garden") | Done |
+| `/plants/*` | Houseplants ("ESPlants"): plants, profiles, hubs, live probe | Done |
 
-**Notes**: No global state — all state is local `useState` per page. No context, no Redux.
+**Notes**: No global state — all state is local `useState` per page. No context, no Redux. The Houseplants pages also share components and small hooks inside their own folder; see `docs/esplants/UI_ARCHITECTURE.md`.
 
 ---
 
@@ -46,6 +53,8 @@ localStorage is used as a fast read cache for frost dates and zip code (written 
 **Tech stack**: Express 5, Node.js (ESM), @libsql/client
 **Key files**:
 - `server/index.js` — all route handlers
+- `server/analytics.js`: the plant math (moisture %, watering detection, drying rate, light), no database access
+- `api/index.js`: hands the Express app to Vercel
 - `server/db.js`: database connection and the `all` / `get` / `run` / `batch` helpers (all need `await`)
 - `server/migrate.js`: creates tables and columns; run by `npm run dev`, `npm start` and `npm run migrate`
 
@@ -66,13 +75,23 @@ localStorage is used as a fast read cache for frost dates and zip code (written 
 | PUT | `/api/tasks/:id` | Update task |
 | GET | `/api/settings` | All settings as `{ key: value }` |
 | PUT | `/api/settings` | Upsert one or more settings |
+| POST | `/api/telemetry` | Readings from a plant hub (needs the `X-Hub-Key` header) |
+| GET, POST, PUT, DELETE | `/api/plants` | Houseplants; also `/readings`, `/cycles`, `/environment`, `/events` and `/export.csv` for each plant |
+| GET, POST, PUT, DELETE | `/api/profiles` | Care profiles |
+| GET, PUT, DELETE | `/api/hubs` | Plant hubs; also `/status` and `/live` for each hub |
+| PUT | `/api/sensors/:id` | Assign or calibrate a probe; also `/calibrate` and `/probe` |
+| DELETE | `/api/events/:id` | Remove a plant care event |
+
+The Houseplants routes are described in `docs/esplants/PLAN.md`, section 3.
+
+Only `/api/telemetry` checks a key. There is no login, so anyone with the site's address can read and change the data.
 
 ---
 
-### Database — SQLite
+### Database: SQLite, or Turso on the live site
 
 **Purpose**: Persistent storage
-**Tech stack**: SQLite through @libsql/client: the file `server/garden.db`, or Turso (ADR-005)
+**Tech stack**: SQLite through @libsql/client: the file `server/garden.db`, or Turso (ADR-005). Tables are created in `server/migrate.js`
 **Schema**:
 
 ```sql
@@ -80,7 +99,7 @@ seeds (id, plantType, category, seasons[JSON], variety, status, dateAdded,
        vendor, itemNumber, link, maturityDays, harvestType,
        springSowLeadWeeks, springTransplantLeadWeeks, fallSowLeadWeeks,
        preferredSowingType, successionWeeks, anticipatedHeight,
-       recommendedSpacing, hrsSun, notes)
+       recommendedSpacing, hrsSun, notes, skipYear)
 
 sowing_events (id, seedId→seeds, plannedSowDate, actualSowDate,
                emergenceDate, transplantDate, sowingMethod,
@@ -90,6 +109,10 @@ tasks (id, sowingEventId→sowing_events, category, description,
        notes, dueDate, status)
 
 settings (key PK, value)
+
+-- Houseplants (details in docs/esplants/PLAN.md)
+care_profiles, plants, hubs, sensors, moisture_readings, env_readings,
+hub_status, live_samples, care_events
 ```
 
 **Notes**: `seasons` is stored as a JSON string; serialization handled in `server/index.js` `toRow`/`fromRow` helpers. Sowing event IDs are generated as `YYMMDD-{seedRowId}-{count}`.
@@ -98,8 +121,9 @@ settings (key PK, value)
 
 1. User opens app → `App.jsx` fetches `/api/settings` and writes frost dates to localStorage
 2. Page components fetch their data on mount via `useEffect` → `fetch('/api/...')`
-3. User saves data → POST/PUT to API → API writes to SQLite → response updates local React state
+3. User saves data → POST/PUT to API → API writes to the database → response updates local React state
 4. DailyTasks "What needs starting?" reads frost dates from localStorage for date math, then fetches seeds + sowing events from API
+5. The plant hub posts readings every 15 minutes and checks in every minute → API stores them and looks for waterings → the Houseplants pages re-fetch every 5 minutes
 
 ## External Dependencies
 
@@ -111,9 +135,11 @@ settings (key PK, value)
 | concurrently | Run Vite + Express together in dev | v9 |
 | wttr.in | Weather data (external API, no key needed) | — |
 | open-meteo archive | Historical precipitation (external API) | — |
+| Vercel | Hosts the live site and API; deploys on every push to `main` | n/a |
+| Turso | Hosts the live database | n/a |
 
 ## Key Design Patterns
 
 - **Page-as-form**: When editing, the page replaces its list view with a form component (e.g. `SeedInventory` renders `SeedForm` when `editingSeed !== null`)
-- **localStorage cache**: Frost dates written to localStorage on save for fast client-side date math; SQLite is the source of truth
+- **localStorage cache**: Frost dates written to localStorage on save for fast client-side date math; the database is the source of truth
 - **CSS variables**: All colors via `--soil`, `--moss`, `--sage`, `--sprout`, `--cream`, `--sky`, `--accent` defined in `src/index.css`

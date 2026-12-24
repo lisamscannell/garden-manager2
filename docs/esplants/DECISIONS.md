@@ -1,6 +1,6 @@
 # ESPlants: decisions
 
-Same format as `.context/DECISIONS.md`. Fold these in when handing the feature over.
+Same format as `.context/DECISIONS.md`, which covers the rest of the app.
 
 ---
 

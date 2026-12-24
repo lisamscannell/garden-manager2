@@ -1,21 +1,21 @@
 # ESPlants
 
 Houseplant telemetry for Garden Manager: an ESP32 hub with soil probes, a light
-sensor and a temp/humidity sensor, plus Houseplants pages in the app. A
-Christmas surprise for Lisa, built in a private copy of her repo; these docs are
-kept apart from her `.context/` until the hand-over (plan step 8).
+sensor and a temp/humidity sensor, plus Houseplants pages in the app. Built as a
+Christmas surprise for Lisa. `.context/` has the summary; the details stay here,
+because they cover hardware and firmware as well as the app.
 
 | File | What's in it |
 |---|---|
-| `PLAN.md` | The full plan: hardware, simulation, schema, API, firmware layout, deployment gotchas |
+| `PLAN.md` | The full plan: hardware, simulation, schema, API, firmware layout, deployment |
 | `IDEAS.md` | Gaggiuino-style UI ideas (cycle graphs, VPD, diagnostics, live mode...) |
 | `DECISIONS.md` | ESPlants decision records (ESP-001...) |
-| `UI_ARCHITECTURE.md` | How the Houseplants UI is organized (draft) |
+| `UI_ARCHITECTURE.md` | How the Houseplants UI is organized |
 | `ENCLOSURE.md` | Hub case design brief for Fusion (layout, interfaces, parameters) |
 
 ## Status
 
-**Last updated**: 2026-12-21
+**Last updated**: 2026-12-23
 
 Done:
 - Server: schema, `POST /api/telemetry` (with `HUB_KEY`), plants / hubs / sensors / readings routes, calibration, watering detection, analytics with unit tests
@@ -49,14 +49,14 @@ Done:
 - Hub screen (ESP-019): a home page (light, humidity, temperature), a hub page (ID, firmware, IP, WiFi) and the plant pages (moisture bars, thirstiest first, four to a page). Press wakes it on home and steps through pages; holding switches between info and plants. It turns off after 30 s. Startup and WiFi setup show full-screen messages (setup shows the network to join). With no display attached, frames go to serial and `firmware/tools/oled-viewer.html` draws them in Chrome. Tested with the viewer and the real button on the dev board; since checked on a real OLED.
 - Startup on weak WiFi (ESP-020): WiFi power saving off, 3 join attempts before setup opens, the server's clock as a fallback for internet time, and a watchdog that rejoins WiFi when nothing gets through (30 s at startup, 3 minutes while running).
 
-- Hub enclosure (2026-12-16, branch `esplants-enclosure`): a half flowerpot on a louvered saucer, built in Fusion from `hardware/enclosure/build_enclosure.py`, with 3MF print files in `hardware/enclosure/print/`. Brief, parts, extra hardware and open items in `ENCLOSURE.md`. The mux moved to a small header board on the pot floor; the Plant Hub Build Sheet's wiring and shopping list were updated to match.
+- Hub enclosure (2026-12-16): a half flowerpot on a louvered saucer, built in Fusion from `hardware/enclosure/build_enclosure.py`, with 3MF print files in `hardware/enclosure/print/`. Brief, parts, extra hardware and open items in `ENCLOSURE.md`. The mux moved to a small header board on the pot floor; the Plant Hub Build Sheet's wiring and shopping list were updated to match.
 
-- HTTPS and more room (ESP-021): `SERVER_URL` starting with `https://` makes the hub use HTTPS, checked against Let's Encrypt's roots in `firmware/include/certs.h`. Tested on the dev board against production (`https://garden.mikechuck.com`, which answered "Cannot POST /api/telemetry" because that route isn't deployed yet), with the clock unset, and refused by a non-Let's Encrypt site. The `min_spiffs` partition gives the program 1.875 MB (55% used).
+- HTTPS and more room (ESP-021): `SERVER_URL` starting with `https://` makes the hub use HTTPS, checked against Let's Encrypt's roots in `firmware/include/certs.h`. Tested on the dev board, including with the clock unset; it refuses a site without a Let's Encrypt certificate. The `min_spiffs` partition gives the program 1.875 MB (55% used).
 
 - Real sensor code (`sensors_real.cpp`, ESP-022), now the default (`SIMULATE 0`). Run on the breadboard with the real OLED, button, VEML7700, SHT31-D, mux and one probe: about 2,750 mV dry and 1,044 mV in water (the water dip was measured with a separate test program). Readings and live mode reach the app on the dev server. All the probes passed the `probe_test` bench firmware through the soldered mux (2026-12-22). Not yet tested: all 16 channels in use at once.
 - Hub wired through the perfboards (2026-12-21): I2C sensors, OLED, button, mux and one probe on channel 0 all work, and it uploads to the dev server. At the desk upstairs (-72 to -79 dBm) WiFi joins failed often; downstairs near the router it reads -45 dBm. A mux pushed in off by a pin reported steady fake readings on every channel; reseat the mux if unknown channels appear.
 
-- Deployed (2026-12-23): the app is live on Vercel (`DEPLOY.md`), and the hub uploads to `https://garden.mikechuck.com`.
+- Deployed (2026-12-23): the app is live on Vercel (`DEPLOY.md`), and the hub uploads to `https://garden.mikechuck.com`. Live mode sends a sample every 2 s there (ESP-025), and check-ins only carry the plant list when it changed (ESP-023). No probes are connected to the live site yet.
 
 Next:
 1. Calibrate each probe

@@ -1,8 +1,8 @@
 # Houseplant Telemetry: Plan
 
-A Christmas surprise for Lisa: an ESP32 sensor hub that monitors her houseplants, plus a new Houseplants section in Garden Manager that shows the data. Build the software now against simulated data. Swap in the real sensors when the parts arrive.
+The original plan for a Christmas surprise for Lisa: an ESP32 sensor hub that monitors her houseplants, plus a new Houseplants section in Garden Manager that shows the data. Build the software now against simulated data. Swap in the real sensors when the parts arrive.
 
-Lives in `docs/esplants/` with the other ESPlants docs (see `README.md` there for status). Lisa's `.context/` only points here until the hand-over.
+Lives in `docs/esplants/` with the other ESPlants docs (see `README.md` there for status). `.context/` has a summary.
 
 ---
 
@@ -65,7 +65,7 @@ Everything above the sensor read can be built and tested now. Only calibration, 
 
 ## 3. The Garden Manager addition
 
-**What's there now:** React 19 + Vite SPA, Express 5 API (`server/index.js`), @libsql/client (`server/db.js`), and a schema in `server/migrate.js` (made with `CREATE TABLE IF NOT EXISTS` plus try/catch `ALTER TABLE` migrations). In production it runs on Vercel with a Turso database (`DEPLOY.md`). There is no auth on the API today.
+**What's there now:** React 19 + Vite SPA, Express 5 API (`server/index.js`), @libsql/client (`server/db.js`), and a schema in `server/migrate.js` (safe to run again: it only adds missing tables and columns). In production it runs on Vercel with a Turso database (`DEPLOY.md`). There is no auth on the API today.
 
 **Conventions to follow** (`.context/CONVENTIONS.md`):
 - Plain JS, plain CSS using the existing variables (`--soil`, `--moss`, `--sage`, `--sprout`, `--cream`, `--sky`, `--accent`), and `useState` per page only.
@@ -163,8 +163,8 @@ Read/manage routes:
 ```
 firmware/
   platformio.ini
-  include/config.h        # HUB_ID, server URL, interval, SIMULATE, TIME_SCALE
-  include/secrets.h       # WiFi + HUB_KEY — gitignored; commit secrets.example.h
+  include/config.h        # HUB_ID, intervals, SIMULATE, screen and WiFi setup settings
+  include/secrets.h       # HUB_KEY + server address, gitignored; copy secrets.example.h
   src/main.cpp
   src/sensors.h           # interface
   src/sensors_sim.cpp     # simulation model (section 2)
@@ -191,4 +191,4 @@ The site runs on Vercel and updates with every push to `main`; see `DEPLOY.md`.
 5. OLED pages + wake button (Wokwi first if useful).
 6. Hardware arrives: bench-test probes and mux (step through all 16 channels with a known voltage), build the board, switch to `SIMULATE=0`, calibrate each probe.
 7. Deploy, install the hub, assign probes to her plants.
-8. Update `.context/` docs (ARCHITECTURE, CURRENT_STATUS, DECISIONS, MASTER_PLAN) so Lisa can pick it up.
+8. Update `.context/` docs (ARCHITECTURE, CURRENT_STATUS, DECISIONS, MASTER_PLAN) so Lisa can pick it up. (Done 2026-12-23)

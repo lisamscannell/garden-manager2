@@ -29,12 +29,13 @@
 
 - **Plain CSS only** — no Tailwind, no CSS-in-JS, no styled-components
 - Use existing CSS variables for all colors: `var(--soil)`, `var(--moss)`, `var(--sage)`, `var(--sprout)`, `var(--cream)`, `var(--sky)`, `var(--accent)`
-- Page-level styles go in `src/index.css`
+- Page-level styles go in `src/App.css`; `src/index.css` holds the variables and basics. Houseplants styles go in `src/houseplants/houseplants.css`
 - Component-specific layout can use inline `style={{}}` for one-off adjustments
 - Mobile-first — the app is used on phone and laptop
 
 ## Component Patterns
 
+- **Shared code**: The garden pages keep their helpers in each file. The Houseplants pages share components, charts and hooks inside `src/houseplants/` (ESP-008)
 - **State**: Local `useState` only — no global state, no Context API, no Redux
 - **Effects**: `useEffect` with empty `[]` for on-mount data fetching
 - **Form pattern**: Parent page renders the form component full-page when editing (replaces list view)
@@ -51,6 +52,14 @@
 - **All other dates**: ISO format `YYYY-MM-DD`
 - **`seasons` field**: JavaScript array `["Spring", "Summer"]`; stored as JSON string in SQLite
 - **IDs**: `seed-{timestamp}-{random}` for seeds; `YYMMDD-{rowid}-{n}` for sowing events; `task-{timestamp}-{random}` for tasks
+- **Houseplant times**: Unix seconds (`ts`), because that is what the hub sends
+
+## Database Rules
+
+- Every `db.all`, `db.get`, `db.run` and `db.batch` call needs `await`. The live database is across the network
+- Writes that belong together go in one `db.batch([...])`, so they all succeed or none do
+- Pass every `@name` value a statement uses. A missing one is refused, so a field can't be blanked by accident
+- New tables and columns go in `server/migrate.js`, written so running it twice is harmless
 
 ## File Organization
 
@@ -58,14 +67,19 @@
 src/
   pages/          # One file per route/page
   App.jsx         # Router + nav shell
-  App.css         # App shell layout only
-  index.css       # Global styles + CSS variables
+  houseplants/    # Houseplants feature: pages, sections, charts, components, lib
+  App.css         # App shell and garden page styles
+  index.css       # CSS variables and base styles
   main.jsx        # React entry point
+
+api/
+  index.js        # Entry point for Vercel, uses server/index.js
 
 server/
   index.js        # All Express routes
   db.js           # DB connection + query helpers (always await them)
   migrate.js      # Schema: tables and columns
+  analytics.js    # Plant math, no database access
   garden.db       # Local test data (not in git)
 ```
 
@@ -73,6 +87,12 @@ server/
 
 - Commit messages are plain English descriptions (no enforced type prefix)
 - Commit when a feature is working, not per-file
+- Pushing to `main` updates the live site, so run `npm test` and `npm run build` first
+
+## Tests
+
+- `npm test` runs Node's built-in test runner on `*.test.js` files, which sit next to the code they test
+- `server/api.test.js` runs the real server on a throwaway database
 
 ## Import Order
 
