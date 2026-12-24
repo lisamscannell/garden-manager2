@@ -65,7 +65,7 @@ Everything above the sensor read can be built and tested now. Only calibration, 
 
 ## 3. The Garden Manager addition
 
-**What's there now:** React 19 + Vite SPA, Express 5 API (`server/index.js`), better-sqlite3 (`server/db.js`, schema made with `CREATE TABLE IF NOT EXISTS` plus try/catch `ALTER TABLE` migrations). In production it runs on a DigitalOcean droplet: nginx serves `dist/` and proxies `/api` to Express on port 3001 under PM2. There is no auth on the API today.
+**What's there now:** React 19 + Vite SPA, Express 5 API (`server/index.js`), @libsql/client (`server/db.js`), and a schema in `server/migrate.js` (made with `CREATE TABLE IF NOT EXISTS` plus try/catch `ALTER TABLE` migrations). In production it runs on Vercel with a Turso database (`DEPLOY.md`). There is no auth on the API today.
 
 **Conventions to follow** (`.context/CONVENTIONS.md`):
 - Plain JS, plain CSS using the existing variables (`--soil`, `--moss`, `--sage`, `--sprout`, `--cream`, `--sky`, `--accent`), and `useState` per page only.
@@ -176,13 +176,10 @@ Use HTTPS to the production server with `WiFiClientSecure`, checked against the 
 
 ---
 
-## 5. Deployment gotchas
-- **Deploy only ships two server files.** `ship.bat` zips only `server/db.js` and `server/index.js`, and `server-install.sh` copies only those. Either keep the new server code in those two files, or add any new server files to both scripts. Otherwise production will crash on a missing import.
-- **`HUB_KEY` has to be set on the server.** PM2 starts the app with `pm2 start npm -- start`, so set it there: `HUB_KEY=... pm2 restart garden-manager --update-env`, then `pm2 save`.
-- **Deploying uses Dad's credentials.** The scripts use Mike's SSH key and login on `rentontrack.org`, so deploying the surprise means bringing him in on it.
+## 5. Deployment
+The site runs on Vercel and updates with every push to `main`; see `DEPLOY.md`.
 - **Production address: `https://garden.mikechuck.com`** (confirmed Dec 2026; Let's Encrypt certificate from YR2 under Root YR, cross-signed by ISRG Root X1). The hub's `SERVER_URL` for production is that address; it then talks HTTPS and checks the certificate against `firmware/include/certs.h` (ESP-021).
-- **Keep it secret with a private copy, not a GitHub fork.** A fork of a public repo can't be private and shows in her fork list. Clone it and push to a new private repo. After Christmas, hand the changes back to her repo.
-- **`firmware/` is never deployed,** since the scripts only ship `dist/` and the server files.
+- **`firmware/` is never deployed.** It only gets onto the hub over USB.
 
 ---
 
@@ -193,5 +190,5 @@ Use HTTPS to the production server with `WiFiClientSecure`, checked against the 
 4. ESP32 firmware with `SIMULATE=1`, posting to the dev server over the LAN.
 5. OLED pages + wake button (Wokwi first if useful).
 6. Hardware arrives: bench-test probes and mux (step through all 16 channels with a known voltage), build the board, switch to `SIMULATE=0`, calibrate each probe.
-7. Deploy (with Dad), install the hub, assign probes to her plants.
+7. Deploy, install the hub, assign probes to her plants.
 8. Update `.context/` docs (ARCHITECTURE, CURRENT_STATUS, DECISIONS, MASTER_PLAN) so Lisa can pick it up.

@@ -56,18 +56,18 @@ Done:
 - Real sensor code (`sensors_real.cpp`, ESP-022), now the default (`SIMULATE 0`). Run on the breadboard with the real OLED, button, VEML7700, SHT31-D, mux and one probe: about 2,750 mV dry and 1,044 mV in water (the water dip was measured with a separate test program). Readings and live mode reach the app on the dev server. All the probes passed the `probe_test` bench firmware through the soldered mux (2026-12-22). Not yet tested: all 16 channels in use at once.
 - Hub wired through the perfboards (2026-12-21): I2C sensors, OLED, button, mux and one probe on channel 0 all work, and it uploads to the dev server. At the desk upstairs (-72 to -79 dBm) WiFi joins failed often; downstairs near the router it reads -45 dBm. A mux pushed in off by a pin reported steady fake readings on every channel; reseat the mux if unknown channels appear.
 
+- Deployed (2026-12-23): the app is live on Vercel (`DEPLOY.md`), and the hub uploads to `https://garden.mikechuck.com`.
+
 Next:
 1. Calibrate each probe
 2. Polish: CSV export link (the server route exists); °F/°C setting undecided
 3. Solder the boards (mux EN must go to GND); print the enclosure (hole sizes are set from test prints, see `ENCLOSURE.md`)
-4. Deploy (with Dad): server code, `HUB_KEY` in PM2, then flash the hub with `SERVER_URL "https://garden.mikechuck.com"` and the production key
-5. Six test plants (Basil, Fiddle Leaf Fig, Aloe, Rosemary, Bird of Paradise, Mint) sit on hub-2's probes in the dev database for the screen; delete them when done
+4. Six test plants (Basil, Fiddle Leaf Fig, Aloe, Rosemary, Bird of Paradise, Mint) sit on hub-2's probes in the dev database for the screen; delete them when done
 
 Later: firmware updates over WiFi, fetched from Garden Manager (download behind the hub key, fall back to the old version if the new one can't connect). Best added before the hub is installed: the first version with it has to go on over USB.
 
 Open items:
 - Parts: ordered 2026-12-04; sensors, mux, probes, cables and the OLED have arrived. Enclosure hardware (inserts, screws) is listed in `ENCLOSURE.md` and not bought yet.
-- `server/garden.db` is tracked in Lisa's repo despite `.gitignore`; never commit it from here.
 
 ## Running it
 

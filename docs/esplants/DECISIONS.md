@@ -27,11 +27,11 @@ Same format as `.context/DECISIONS.md`. Fold these in when handing the feature o
 **Status**: Accepted
 
 **Decision**:
-- The shared secret is `process.env.HUB_KEY` (`.env` in dev, PM2 in production), NOT the `settings` table, because `GET /api/settings` returns that whole table to anyone.
+- The shared secret is `process.env.HUB_KEY` (`.env` in dev, a Vercel setting in production), NOT the `settings` table, because `GET /api/settings` returns that whole table to anyone.
 - The pure math lives in `server/analytics.js` so `npm test` can test it without starting the server.
 
 **Consequences**:
-- (-) `ship.bat`, `server-install.sh` and `install-garden.sh` copy server files by name; `server/analytics.js` was added to all three, and any future server file must be too.
+- (-) `ship.bat`, `server-install.sh` and `install-garden.sh` copy server files by name; `server/analytics.js` was added to all three, and any future server file must be too. (Those scripts are gone since the move to Vercel, 2026-12-23.)
 
 ---
 
@@ -378,6 +378,8 @@ Same format as `.context/DECISIONS.md`. Fold these in when handing the feature o
 **Decision**: `secrets.h` can also set `SERVER_URL_BACKUP`. When an upload to one address fails (no connection, bad certificate, or any reply but 200), the hub sends it to the other and stays there until the next 15-minute reading, when it tries `SERVER_URL` first again.
 
 **Consequences**: (+) Until the switchover, `garden.mikechuck.com` answers 404 and uploads go to the test address; once it serves the new app, the hub moves over by itself within 15 minutes. (-) The hub key is sent to both addresses, so both must be ours.
+
+**Update (2026-12-23)**: The move is done, and the hub has no backup address set. The setting still works if it's needed again.
 
 ---
 

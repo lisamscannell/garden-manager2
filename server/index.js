@@ -1191,7 +1191,7 @@ app.delete("/api/hubs/:id", async (req, res) => {
   res.json({ ok: true });
 });
 
-// Something else serves the frontend: Vite in development, Vercel or Nginx in
+// Something else serves the frontend: Vite in development, Vercel in
 // production. Express only handles /api routes.
 
 const PORT = process.env.PORT || 3001;

@@ -30,7 +30,7 @@ npm install
 .\restart.ps1
 ```
 
-See [DEPLOY.md](DEPLOY.md) for production deployment to a Digital Ocean server.
+See [DEPLOY.md](DEPLOY.md) for how the live site is deployed.
 
 ---
 

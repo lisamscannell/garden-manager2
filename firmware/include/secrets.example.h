@@ -3,7 +3,7 @@
 // hub key never ends up in the repo. WiFi isn't set here: the hub asks for it
 // through its setup network (see SETUP_AP_NAME in config.h).
 
-// Must match HUB_KEY in the server's .env (dev) or PM2 environment (production).
+// Must match HUB_KEY in the server's .env (dev) or Vercel settings (production).
 #define HUB_KEY "same-as-server-HUB_KEY"
 
 // Where to send readings, without a trailing slash.

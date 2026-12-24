@@ -26,7 +26,7 @@
 
 ## In Progress
 
-- **Move from DigitalOcean to Vercel + Turso** (ADR-005 and ESP-023). Done: new database client, live probe mode in the database, lighter hub check-ins, `vercel.json`; tested against the real Turso database. Live at `garden.mikechuck.com` since 2026-12-23. Next: confirm the hub uploads there, then retire the first Vercel project and the DigitalOcean copy.
+- **Move from DigitalOcean to Vercel + Turso** (ADR-005 and ESP-023): done 2026-12-23, live at `garden.mikechuck.com`, and the hub uploads there. See `DEPLOY.md`. Left: shut down the DigitalOcean copy.
 
 - **ESPlants (houseplant telemetry)**: tracked separately in `docs/esplants/`. Start with `docs/esplants/README.md`. Merge its notes into `.context/` when handing the feature over.
 
@@ -51,7 +51,7 @@ src/pages/
 server/
 ├── index.js               [status: done — all REST endpoints]
 ├── db.js                  [status: done, connection and query helpers; tables are in migrate.js]
-└── garden.db              [status: live data]
+└── garden.db              [local test data, not in git]
 ```
 
 ## Recent Decisions
