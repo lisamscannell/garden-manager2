@@ -14,16 +14,16 @@ import zipfile
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "print")
 
 # model (x, y, z) -> print (x, y, z)
-UPRIGHT = lambda x, y, z: (x, -z, y)        # model +Y becomes up: pot and saucer stand on their bottoms
+UPRIGHT = lambda x, y, z: (x, -z, y)        # model +Y becomes up: pot, base, saucer and clamp stand on their bottoms
 TOP_DOWN = lambda x, y, z: (x, z, -y)       # model -Y becomes up: soil cap lies on its top face
-FLAT = lambda x, y, z: (x, y, z)            # model +Z is already up: back plate on its outer face, clamp on its back
+FLAT = lambda x, y, z: (x, y, z)            # model +Z is already up
 
 PARTS = {
     "esplants_hub_pot.3mf": UPRIGHT,
     "esplants_hub_saucer.3mf": UPRIGHT,
     "esplants_hub_soil_cap.3mf": TOP_DOWN,
-    "esplants_hub_back_plate.3mf": FLAT,
-    "esplants_hub_cable_clamp.3mf": FLAT,
+    "esplants_hub_cable_clamp.3mf": UPRIGHT,
+    "esplants_hub_base.3mf": UPRIGHT,
     "esplants_hub_oled_frame.3mf": FLAT,        # OLED test frame: front face down
 }
 

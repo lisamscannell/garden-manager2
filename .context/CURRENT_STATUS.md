@@ -1,6 +1,6 @@
 # Project Status
 
-**Last updated**: 2026-12-23
+**Last updated**: 2026-12-29
 
 ## Current Position
 
@@ -31,7 +31,7 @@
 
 ## In Progress
 
-- **Hub enclosure assembly**: the SHT31 didn't fit the first print. Its mount and the pot floor slot are reworked (pass 15, `docs/esplants/ENCLOSURE.md`); the new saucer still has to be printed and tried.
+- **Hub enclosure**: the half-pot wall version didn't fit once wired, so it was redesigned as a round table-top pot (2026-12-29, `docs/esplants/ENCLOSURE.md`). Modeled and exported; not printed yet. Measure the USB plug and the harness wires first.
 - **Shutting down the old DigitalOcean copy**: compare its data with the live site one last time first.
 - **ESPlants**: the hub is live, but no probes are calibrated or assigned yet. Its docs stay in `docs/esplants/`, because they cover hardware and firmware too.
 

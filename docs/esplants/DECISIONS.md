@@ -417,3 +417,16 @@ Same format as `.context/DECISIONS.md`, which covers the rest of the app.
 **Tested from the live site** (0.2.0 to 0.2.1, over HTTPS at -69 dBm): the first download stopped partway and was refused, for an unknown reason. The second, after restarting the hub, took 26 s and worked.
 
 **Consequences**: (+) No USB after the first version with this. (-) The trial only proves the hub can connect, not that its sensors work. (-) If the site or WiFi is down, or the hub is unplugged, in the first minutes after an update, a good build is given up on too; publish it again under a higher version. (-) Readings taken during a trial that fails are lost. (-) Anyone with the hub key can publish firmware, not just send readings.
+
+---
+
+## ESP-027: The hub enclosure is table-top only
+
+**Date**: 2026-12-29
+**Status**: Accepted
+
+**Context**: The half-pot enclosure (wall or shelf, cables out the bottom) was printed and assembled. It did not fit once all the wires were in.
+
+**Decision**: A full round pot that stands on a table. Probe plugs and USB go straight in through the back. Both boards stand on a base, so they are wired in the open and the pot is lowered over them.
+
+**Consequences**: (+) About 2.5 times the room inside. (+) The soldered boards are reused as they are. (+) Probes can be swapped without opening the case. (-) No wall mounting. (-) 120 mm across instead of 104 x 56. (-) A tug on a cable now pulls its plug straight off, so the cable clamp matters more.
