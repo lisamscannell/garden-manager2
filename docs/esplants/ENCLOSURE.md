@@ -48,8 +48,8 @@ axis, inside the 60 mm rim. Both boards are used as already soldered.
   3 mm pads that keep its solder joints off the uprights. The lower two holes are unused.
 - **Main board:** lies flat above it, USB end to the back, ESP32 antenna to the
   front. 15 mm between the two boards for the 7 harness wires. Four M2 x 3 heat-set
-  inserts and M2 x 4 screws hold it. The hole size, 3.0 mm (`m2_insert_d`), hasn't been
-  test printed.
+  inserts and M2 x 4 screws hold it. The holes are 2.8 mm (`m2_insert_d`), the best fit
+  for these inserts (2026-12-29).
 - **Probe slot:** 46 x 12 mm. The plugs end about flush with the pot wall.
 - **USB hole:** 16 x 12 mm, right behind the ESP32's connector. The cable's whole
   plug body has to pass through it; its size is assumed (11 x 7 mm stand-in).
@@ -245,7 +245,7 @@ in a 1.8 mm printed hole (fine for small boards that rarely come off).
 | 10 | M3 x 5 heat-set inserts (4.2 mm holes) | Pot bottom (4), cap blocks (2), header board uprights (2), clamp ledge (2) |
 | 4 | M3 x 16 button head screws | Up through saucer and base into the pot |
 | 6 | M3 x 8 button head screws | Header board (2), soil cap (2), cable clamp (2) |
-| 4 | M2 x 3 heat-set inserts (3.0 mm holes) | Main board posts and arms |
+| 4 | M2 x 3 heat-set inserts (2.8 mm holes) | Main board posts and arms |
 | 11 | M2 x 4 button head screws | Main board (4), OLED (4), SHT31 (1), VEML7700 (2) |
 | - | Thin foam or felt strip, about 41 x 8 mm, 1.5 mm thick | Under the clamp bar |
 | - | Hot glue | Seal around the SHT31 wires in the base's slot |

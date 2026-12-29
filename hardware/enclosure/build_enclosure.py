@@ -89,7 +89,7 @@ PARAMS = [
     ("board_hole_inset", "2 mm", "Main protoboard corner hole from each edge (its own 2 mm holes)"),
     ("board_y", "hdr_y0 + hdr_board_d + 15 mm", "Main board underside: room for the wires from the header board"),
     ("post_d", "8 mm", "Front main board posts"),
-    ("m2_insert_d", "3.0 mm", "M2 heat-set insert hole (Kadrick M2 x 3: 3.0 at the top, 2.7 at the bottom); not tested, scaled from the M3 result"),
+    ("m2_insert_d", "2.8 mm", "M2 heat-set insert hole, tested best (Kadrick M2 x 3: 3.0 at the top, 2.7 at the bottom)"),
     ("m2_insert_depth", "4.5 mm", "M2 x 3 insert, M2 x 4 screw through the 1.6 mm board"),
     ("arm_x0", "19.5 mm", "Rear main board arms, inner side: 2 mm of wall around the insert hole"),
     ("arm_w", "7 mm", "Rear main board arm width"),
