@@ -80,14 +80,37 @@ cable channel with no bends inside the pot.
   the probe cables in the channel.
 - **Exit:** cables leave through the bottom of the channel on a wall, or out
   a 46 x 6 mm notch in the back plate when it stands on a shelf.
-- The SHT31 moved left (x -18) to clear the USB passage; its wire hole is
-  beside it.
+- The SHT31 sits left of the USB passage (x -17), turned so its header pins
+  face the passage. Its four female plugs come up through a 4 x 12 mm slot in
+  the pot floor, in front of the header board (see "SHT31 mount" below).
 
 Reference boxes for every board, plug and sensor are in the model as a
 separate component, "Electronics (reference)" (not printed). With them, Fusion
-finds no overlaps. Tightest gaps: cable channel wall to the SHT31 0.9 mm, probe
+finds no overlaps. Tightest gaps: SHT31 plugs to their slot 0.7 mm, probe
 plugs to the slot and channel walls 2.0 mm, mux to header-board posts 3.3 mm, USB plug to the header board 2.2 mm,
 main board to the mux 2.6 mm.
+
+## SHT31 mount (reworked 2026-12-23, pass 15)
+
+On the first print the header pins touched the underside of the pot floor, and
+the wire hole was on the other side of the board from the pins. The model had
+no stand-in for the pins or plugs, so the overlap check missed it. Now:
+
+- the board is turned 180 deg (`sht_x` -17, `sht_z` 26.5), which puts the pins
+  5.1 mm right of its center (`sht_pin_x`). Where they were, plugs would hit a
+  header board post and the pot wall;
+- the post is 5 mm tall, was 8 (`sht_post_h`). Pins 8.5 mm above the board
+  now end 2.9 mm below the pot floor, including the two spare pins;
+- the rest pin moved out from under the header's solder joints;
+- the round wire hole is now a 4 x 12 mm slot (`sht_slot_w`, `sht_slot_l`)
+  right over the pins. The plugs (assumed 14 mm long) pass through it.
+
+"SHT31 Plugs" and "SHT31 Spare Pins" are now in "Electronics (reference)".
+Checked in Fusion: no overlaps; plugs to the slot 0.7 mm, to the header board
+4.9 mm. Not yet printed.
+
+A pot printed before this can be kept: file its 5 mm round hole straight back
+by 7 mm, into a slot 12 mm long. The saucer has to be reprinted.
 
 ## Probe cable clamp (2026-12-16)
 
@@ -153,7 +176,7 @@ measured from the board edges with the pins as shown in the photo.
 |---|---|---|---|
 | CD74HC4067 mux (blue, "V599") | 40.6 x 17.8 | Two, about 3 mm, on the 8-pin (right) side: 2.5 from the right edge, 2.5 from top and bottom, 35 apart | C0 to C15 down the left edge; SIG, S3 to S0, EN, VCC, GND on the right |
 | SHT31-D (purple) | about 12.5 x 11.2 | One, about 2.2 mm (M2): 3.0 from the right edge, 2.9 from the top | Pins VIN, GND, SCL, SDA down the left edge; sensor about 7.6 from the left, 8.0 from the top; two extra pads lower right |
-| VEML7700 (blue, Adafruit-style) | about 16.3 x 16.6 | Two, about 2.5 mm, on the left edge: 2.1 from the left, 2.2 from top and bottom, 11 apart | Pins SDA, SCL, GND, 3Vo, VIN down the right edge; sensor window about 8.7 from the left, 7.4 from the top |
+| VEML7700 (blue, Adafruit-style) | about 16.3 x 16.6 | Two, about 2.5 mm, on the left edge: 2.1 from the left, 2.2 from top and bottom, 11 apart | Pins SDA, SCL, GND, 3Vo, VIN down the right edge; sensor window about 7.7 from the left (8.7 in the photo, corrected after the first print), 7.4 from the top |
 
 ## OLED
 
@@ -266,8 +289,10 @@ VEML7700 board 9.4 mm.
 The light window mirrors the button: 25 mm left of center, 25 mm from the
 back (`light_x` and `light_z` are tied to the button's parameters, so moving
 the button moves both). The VEML7700 board is turned so its screw-hole edge
-faces the center line; its closest gap is 1.95 mm to the rim wall, 9.6 mm to
-the back plate. The top of the cap now reads: one screw at the back center,
+faces the center line; its closest gap is 1.45 mm to the rim wall, 11.8 mm to
+the back plate. On the first print the sensor sat about 1 mm (by eye) from the
+window's center, toward the screw holes, so the board's posts moved 1 mm away from the center
+line (`veml_hole_x` 6.6 to 5.6, 2026-12-24). The top of the cap now reads: one screw at the back center,
 light window on the left, button on the right.
 
 ## Driving parameters
@@ -317,7 +342,7 @@ printed hole (fine for small boards that rarely come off).
 | 2 | M2 x 16 button head screws | Probe cable clamp, from outside the back plate (2.4 mm holes, 4.5 mm counterbores) |
 | 2 | Wall screws (head under 8 mm, shank under 4 mm, e.g. #6 pan head) and anchors | Keyholes, wall mounting only |
 | - | Thin foam or felt strip, about 45 x 5 mm, 1.5 mm thick | Probe cable clamp |
-| - | Hot glue | Seal the SHT31 wire hole in the pot floor |
+| - | Hot glue | Seal around the SHT31 wires in the pot floor slot |
 | - | Soldering iron tip or insert tool | Setting the heat-set inserts |
 | - | 3.2 mm (1/8 in) drill bit | Mounting holes in the header board (its own holes are about 1 mm): enlarge the grid holes at columns 1 and 22, rows 2 and 7, before cutting the short ends off (only 0.7 mm of board is left beside each one). The main board needs no drilling |
 
@@ -333,7 +358,7 @@ it by 0.3 mm).
 **Model.** `hardware/enclosure/build_enclosure.py` builds the whole design in a
 new Fusion document. It was rewritten so the model follows its parameters
 (Modify > Change Parameters): every sketch point is dimensioned from the sketch
-origin by an expression, and all 179 timeline features are healthy with every
+origin by an expression, and all 185 timeline features are healthy with every
 sketch fully constrained. Two limits, both noted in the script:
 - position dimensions keep their side of the center line or back plane, so a
   parameter can't move a feature across it;
@@ -374,7 +399,7 @@ printed component as 3MF into `print/`, then run `orient_3mf.py`.
 
 **Saved.** Fusion: "ESPlants Hub Enclosure" in Admin Project. Archive copy:
 `hardware/enclosure/esplants_hub_enclosure.f3d`. The archive copy,
-`build_enclosure.py` and the 3MF files are current (pass 14); the Fusion cloud
+`build_enclosure.py` and the 3MF files are current (pass 15); the Fusion cloud
 copy predates it.
 
 History: pass 1 (shapes), pass 2 (structure), pass 3 (OLED, sensors, button),
@@ -388,7 +413,8 @@ back plate changed), pass 12 (probe pins one row forward for the pass-through
 row; pot, saucer, back plate and clamp changed, header posts moved onto
 the board's hole grid, clear of the mux), pass 13 (main board centered for the
 narrower ESP32; only the back plate changed), pass 14 (tested hole sizes: inserts 4.2, M2 1.8,
-button 12.2; all five parts changed). Screenshots of each
+button 12.2; all five parts changed), pass 15 (SHT31 turned and lowered, plug slot; pot and
+saucer changed; VEML7700 posts moved 1 mm, soil cap changed). Screenshots of each
 pass were removed on 2026-12-23; they are in the git history.
 
 ## Tolerance coupon (2026-12-16, updated 2026-12-17 for inserts, 2026-12-19 for the 7 mm header posts)

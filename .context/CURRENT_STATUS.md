@@ -31,6 +31,7 @@
 
 ## In Progress
 
+- **Hub enclosure assembly**: the SHT31 didn't fit the first print. Its mount and the pot floor slot are reworked (pass 15, `docs/esplants/ENCLOSURE.md`); the new saucer still has to be printed and tried.
 - **Shutting down the old DigitalOcean copy**: compare its data with the live site one last time first.
 - **ESPlants**: the hub is live, but no probes are calibrated or assigned yet. Its docs stay in `docs/esplants/`, because they cover hardware and firmware too.
 

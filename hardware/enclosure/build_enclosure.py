@@ -45,7 +45,7 @@ PARAMS = [
     # openings
     ("cable_w", "46 mm", "Cable channel width: 3x16 probe header (41) plus room"),
     ("chan_w", "cable_w + 4 mm", "Saucer cable channel and clamp bar width: the bar runs 2.3 mm past each clamp screw (the pot's floor slot stays cable_w)"),
-    ("cable_d", "15.5 mm", "Cable channel depth from the back: probe plugs plus the cable clamp; 0.9 mm short of the SHT31"),
+    ("cable_d", "15.5 mm", "Cable channel depth from the back: probe plugs plus the cable clamp; clear of the SHT31"),
     # soil cap
     ("cap_t", "3 mm", "Soil cap thickness"),
     ("cap_recess", "3 mm", "Soil cap sits this far below the rim top"),
@@ -101,16 +101,16 @@ PARAMS = [
     ("oled_win_taper", "45 deg", "Window bevel; 45 deg so the window's top face prints without sagging"),
     # ---- sensors ----
     ("veml_hole_pitch", "11 mm", "VEML7700 hole spacing (measured)"),
-    ("veml_hole_x", "6.6 mm", "VEML7700: sensor to hole column (8.7 - 2.1 from the photo)"),
+    ("veml_hole_x", "5.6 mm", "VEML7700: sensor to hole column (6.6 from the photo was 1 mm too far on the first print)"),
     ("veml_hole_y0", "5.2 mm", "VEML7700: sensor to first hole, across the board"),
     ("veml_post_h", "2 mm", "VEML7700 posts under the cap"),
-    ("sht_x", "-18 mm", "SHT31 board center, left/right (clear of the USB passage)"),
-    ("sht_z", "24 mm", "SHT31 board center from the back"),
-    ("sht_post_h", "8 mm", "SHT31 post height above the saucer floor"),
+    ("sht_x", "-17 mm", "SHT31 board center, left/right (clear of the USB passage)"),
+    ("sht_z", "26.5 mm", "SHT31 board center from the back: its plugs come up in front of the header board"),
+    ("sht_post_h", "5 mm", "SHT31 post height above the saucer floor: the header pins (8.5 above the board) end 2.9 mm under the pot floor"),
     ("m2_pilot_d", "1.8 mm", "Best on the coupon: pilot for an M2 machine screw cutting its own thread in the plastic"),
-    ("sht_wire_d", "5 mm", "Wire hole in the pot floor for the SHT31 (seal with hot glue)"),
-    ("sht_wire_x", "-11.5 mm", "SHT31 wire hole, left/right"),
-    ("sht_wire_z", "30 mm", "SHT31 wire hole from the back"),
+    ("sht_pin_x", "sht_x + 5.1 mm", "SHT31 header pin row, left/right (board turned so its pins face the USB passage)"),
+    ("sht_slot_w", "4 mm", "Slot in the pot floor for the SHT31's four female plugs, left/right (plugs 2.5)"),
+    ("sht_slot_l", "12 mm", "SHT31 plug slot, front to back (four plugs 10.2)"),
     # ---- probe header board and USB passage ----
     ("hdr_board_w", "58 mm", "Header board width: 3x16 probe headers underneath, mux on top"),
     ("hdr_board_d", "21 mm", "Header board depth (back to front): 8 hole rows, the front one for the wires up to the main board"),
@@ -510,7 +510,7 @@ def build_pot(pot, v):
     si.insideThickness = VI("wall")
     pot.features.shellFeatures.add(si).name = "Pot Shell"
 
-    # floor openings: probe header slot, USB passage, SHT31 wire hole
+    # floor openings: probe header slot, USB passage, SHT31 plug slot
     floor = plane_y(pot, "saucer_h - 1 mm", "Pot Floor Plane")
     sk = new_sketch(pot, floor, "Cable Slot")
     rect(sk, (neg("cable_w / 2"), None, "0 mm"), ("cable_w / 2", None, "cable_d"))
@@ -518,9 +518,9 @@ def build_pot(pot, v):
     sk = new_sketch(pot, floor, "USB Floor Slot")
     rect(sk, (neg("usb_w / 2"), None, "cable_d - 0.5 mm"), ("usb_w / 2", None, "usb_z1"))
     extrude(pot, [sk.profiles.item(0)], "wall + 2 mm", CUT, "USB Floor Slot", [body])
-    sk = new_sketch(pot, floor, "SHT31 Wire Hole")
-    circle(sk, ("sht_wire_x", None, "sht_wire_z"), "sht_wire_d")
-    extrude(pot, [sk.profiles.item(0)], "wall + 2 mm", CUT, "SHT31 Wire Hole", [body])
+    sk = new_sketch(pot, floor, "SHT31 Plug Slot")
+    rect(sk, ("sht_pin_x - sht_slot_w / 2", None, "sht_z - sht_slot_l / 2"), ("sht_pin_x + sht_slot_w / 2", None, "sht_z + sht_slot_l / 2"))
+    extrude(pot, [sk.profiles.item(0)], "wall + 2 mm", CUT, "SHT31 Plug Slot", [body])
 
     # insert bosses for the back plate screws: two in the rim, two at the floor
     bx_top = "(%s - wall - boss_d / 2 + 0.5 mm)" % RR
@@ -713,9 +713,10 @@ def build_saucer(sau, v):
         circle(sk, (x, "saucer_h / 2", None), "insert_hole_d")
     extrude(sau, all_profiles(sk), "insert_depth", CUT, "Saucer Insert Holes", [body])
 
-    # SHT31 on a post (its one hole: 3.0 from the right, 2.9 from the back edge) and a rest pin
-    hole = ("sht_x + 3.25 mm", None, "sht_z - 2.7 mm")
-    pin_ = ("sht_x - 3.75 mm", None, "sht_z + 3.1 mm")
+    # SHT31 on a post, turned so its header pins are on the right, under the pot floor's slot
+    # (its one hole: 3.0 from the left, 2.9 from the front edge) and a rest pin clear of the solder joints
+    hole = ("sht_x - 3.25 mm", None, "sht_z + 2.7 mm")
+    pin_ = ("sht_x + 2 mm", None, "sht_z - 3.5 mm")
     sk = new_sketch(sau, xz, "SHT31 Posts")
     circle(sk, hole, "5 mm")
     circle(sk, pin_, "3 mm")
@@ -870,6 +871,8 @@ def build_ref(ref, v):
         ("ESP32", "-13 mm", "board_y0 + 3.3 mm", esp, "13 mm", "board_y0 + 58.3 mm", "%s + 5.1 mm" % esp),
         ("USB Plug", "-5.5 mm", "board_y0 - 16.7 mm", "%s - 0.4 mm" % esp, "5.5 mm", "board_y0 + 2.8 mm", "%s + 6.6 mm" % esp),
         ("SHT31", "sht_x - 6.25 mm", "wall + sht_post_h", "sht_z - 5.6 mm", "sht_x + 6.25 mm", "wall + sht_post_h + 1.6 mm", "sht_z + 5.6 mm"),
+        ("SHT31 Plugs", "sht_pin_x - 1.27 mm", "wall + sht_post_h + 4.1 mm", "sht_z - 5.1 mm", "sht_pin_x + 1.27 mm", "wall + sht_post_h + 18.1 mm", "sht_z + 5.1 mm"),
+        ("SHT31 Spare Pins", "sht_x - 6.25 mm", "wall + sht_post_h + 1.6 mm", "sht_z - 4.7 mm", "sht_x - 4 mm", "wall + sht_post_h + 10.1 mm", "sht_z + 0.4 mm"),
         ("OLED Board", "-13.65 mm", "%s - 13.9 mm" % PCY, "%s - 1.6 mm" % OLED_ZB, "13.65 mm", "%s + 13.9 mm" % PCY, OLED_ZB),
         ("OLED Header Pins", "-6.4 mm", "%s + 13.9 mm - 2.8 mm" % PCY, "%s - 1.6 mm - oled_pin_len" % OLED_ZB,
          "6.4 mm", "%s + 13.9 mm - 0.3 mm" % PCY, "%s - 1.6 mm" % OLED_ZB),
@@ -881,7 +884,7 @@ def build_ref(ref, v):
          "button_x + button_body_d / 2", "%s - button_body_len" % YTOP, "button_z + button_body_d / 2"),
     ]
     left = ev("light_x") < 0
-    vx0, vx1 = ("light_x - 7.6 mm", "light_x + 8.7 mm") if left else ("light_x - 8.7 mm", "light_x + 7.6 mm")
+    vx0, vx1 = ("light_x + veml_hole_x - 14.2 mm", "light_x + veml_hole_x + 2.1 mm") if left else ("light_x - veml_hole_x - 2.1 mm", "light_x - veml_hole_x + 14.2 mm")
     items.append(("VEML7700", vx0, "%s - veml_post_h - 1.6 mm" % YCAP, "light_z - 7.4 mm", vx1, "%s - veml_post_h" % YCAP, "light_z + 9.2 mm"))
     for it in items:
         ref_box(ref, *it)
