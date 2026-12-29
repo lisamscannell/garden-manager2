@@ -47,7 +47,9 @@ axis, inside the 60 mm rim. Both boards are used as already soldered.
   over the lip) and is held by two screws in its upper holes. It rests on four
   3 mm pads that keep its solder joints off the uprights. The lower two holes are unused.
 - **Main board:** lies flat above it, USB end to the back, ESP32 antenna to the
-  front. 15 mm between the two boards for the 7 harness wires.
+  front. 15 mm between the two boards for the 7 harness wires. Four M2 x 3 heat-set
+  inserts and M2 x 4 screws hold it. The hole size, 3.0 mm (`m2_insert_d`), hasn't been
+  test printed.
 - **Probe slot:** 46 x 12 mm. The plugs end about flush with the pot wall.
 - **USB hole:** 16 x 12 mm, right behind the ESP32's connector. The cable's whole
   plug body has to pass through it; its size is assumed (11 x 7 mm stand-in).
@@ -65,7 +67,7 @@ is a named user parameter, changed in Fusion's Change Parameters dialog.
 ## Assembly order
 
 1. Set the inserts: pot (4 in the bottom blocks, 2 under the cap), base (2 in
-   the uprights, 2 in the clamp ledge).
+   the uprights, 2 in the clamp ledge, and 4 small M2 ones for the main board).
 2. Screw the header board, then the main board, to the base and wire them in the
    open. Lead the SHT31's wires down through the base's slot.
 3. Screw the screen into the pot. Lower the pot straight down over the base, the
@@ -234,17 +236,17 @@ non-commercial use, which the dataset terms allow.
 Everything comes from two kits already owned: Kadrick heat-set inserts (M2 to
 M5) and Fgruh hex socket button head screws (M2 to M5, with nuts and washers).
 Full sizes and counts: `fusion-modeling-agent/local-data/Hardware_Inventory.md`.
-There are no self-tapping screws and nothing in M2.5, so every M3 screw goes
-into a heat-set insert and every M2 screw cuts its own thread in a 1.8 mm
-printed hole (fine for small boards that rarely come off).
+There are no self-tapping screws and nothing in M2.5. Every M3 screw and the main
+board's M2 screws go into heat-set inserts; the other M2 screws cut their own thread
+in a 1.8 mm printed hole (fine for small boards that rarely come off).
 
 | Qty | Part | Where |
 |---|---|---|
 | 10 | M3 x 5 heat-set inserts (4.2 mm holes) | Pot bottom (4), cap blocks (2), header board uprights (2), clamp ledge (2) |
 | 4 | M3 x 16 button head screws | Up through saucer and base into the pot |
 | 6 | M3 x 8 button head screws | Header board (2), soil cap (2), cable clamp (2) |
-| 7 | M2 x 4 button head screws | OLED (4), SHT31 (1), VEML7700 (2) |
-| 4 | M2 x 8 button head screws | Main board, into 1.8 mm holes in its posts |
+| 4 | M2 x 3 heat-set inserts (3.0 mm holes) | Main board posts and arms |
+| 11 | M2 x 4 button head screws | Main board (4), OLED (4), SHT31 (1), VEML7700 (2) |
 | - | Thin foam or felt strip, about 41 x 8 mm, 1.5 mm thick | Under the clamp bar |
 | - | Hot glue | Seal around the SHT31 wires in the base's slot |
 | - | Soldering iron tip or insert tool | Setting the heat-set inserts |
@@ -302,7 +304,7 @@ files.
 | Test | Holes | Prints like | Try | If the other size works better, set |
 |---|---|---|---|---|
 | M3 heat-set insert, vertical | 3.8 / 4.0 / 4.2, 7 mm posts | header posts, cap block | Insert goes in straight and flush, the post doesn't split | `insert_hole_d` |
-| M2 machine screw | 1.6 / 1.8, 5 mm posts | main board standoffs, SHT31 post, VEML posts, clamp bar | An M2 x 4 screw cuts its thread, holds firm | `m2_pilot_d` |
+| M2 machine screw | 1.6 / 1.8, 5 mm posts | SHT31 post, VEML posts | An M2 x 4 screw cuts its thread, holds firm | `m2_pilot_d` |
 | M2 clearance | 2.4, through | clamp screw holes | An M2 screw slides through | `m2_clear_d` |
 | M3 clearance | 3.4, through | base, saucer, cap and clamp holes | An M3 screw slides through | `screw_clear_d` |
 | Button | 11.6 / 11.8, through | soil cap | The button threads in, nut tightens flat | `button_d` |

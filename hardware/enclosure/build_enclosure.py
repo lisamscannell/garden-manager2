@@ -89,7 +89,10 @@ PARAMS = [
     ("board_hole_inset", "2 mm", "Main protoboard corner hole from each edge (its own 2 mm holes)"),
     ("board_y", "hdr_y0 + hdr_board_d + 15 mm", "Main board underside: room for the wires from the header board"),
     ("post_d", "8 mm", "Front main board posts"),
-    ("pilot_depth", "6.8 mm", "M2 x 8 through the 1.6 mm board"),
+    ("m2_insert_d", "3.0 mm", "M2 heat-set insert hole (Kadrick M2 x 3: 3.0 at the top, 2.7 at the bottom); not tested, scaled from the M3 result"),
+    ("m2_insert_depth", "4.5 mm", "M2 x 3 insert, M2 x 4 screw through the 1.6 mm board"),
+    ("arm_x0", "19.5 mm", "Rear main board arms, inner side: 2 mm of wall around the insert hole"),
+    ("arm_w", "7 mm", "Rear main board arm width"),
     # ---- openings in the back ----
     ("slot_w", "46 mm", "Probe slot width: 3x16 plugs (41) plus room"),
     ("slot_h", "12 mm", "Probe slot height (plugs 7.6)"),
@@ -606,18 +609,21 @@ def build_base(base):
     # the pot's opening when the pot is lowered.
     zu = "(hdr_z - 1.6 mm - hdr_pad_h)"                      # upright back face, behind the axis
     for nm, s in (("Right", lambda e: e), ("Left", neg)):
-        box(base, s("up_x0"), "saucer_h + 1 mm", "-%s" % zu, s("up_x0 + 9.2 mm"), "board_y", "-(%s - up_t)" % zu, JOIN, "Upright " + nm, [body])
+        box(base, s("up_x0"), "saucer_h + 1 mm", "-%s" % zu, s("up_x0 + 9.2 mm"), "board_y - 4 mm", "-(%s - up_t)" % zu, JOIN, "Upright " + nm, [body])
         pl = base.constructionPlanes.createInput()
-        pl.setByOffset(base.yZConstructionPlane, VI(s("up_x0")))
+        pl.setByOffset(base.yZConstructionPlane, VI(s("arm_x0")))
         pl = base.constructionPlanes.add(pl)
         pl.name = "Arm Plane " + nm
         pl.isLightBulbOn = False
         sk = new_sketch(base, pl, "Arm " + nm)
         za = "(board_l / 2 + 0.9 mm)"
-        ya = "(hdr_y0 + hdr_board_d - 2.5 mm)"
-        polyline(sk, [(s("up_x0"), ya, "-(%s - 1 mm)" % zu), (s("up_x0"), "%s + (%s - %s) + 1 mm" % (ya, za, zu), "-%s" % za),
-                      (s("up_x0"), "board_y", "-%s" % za), (s("up_x0"), "board_y", "-(%s - 1 mm)" % zu)])
-        extrude(base, [sk.profiles.item(0)], "5.5 mm" if nm == "Right" else "-5.5 mm", JOIN, "Arm " + nm, [body])
+        ya = "(hdr_y0 + hdr_board_d - 1.5 mm)"
+        x = s("arm_x0")
+        # only the arm touches the main board; the upright stops 4 mm lower, clear of the
+        # solder joints at the end of the board's buses (row 18)
+        polyline(sk, [(x, ya, "-(%s - 1 mm)" % zu), (x, "%s + (%s - %s) + 1 mm" % (ya, za, zu), "-%s" % za),
+                      (x, "board_y", "-%s" % za), (x, "board_y", "-(%s - 4 mm)" % zu), (x, ya, "-(%s - 4 mm)" % zu)])
+        extrude(base, [sk.profiles.item(0)], s("arm_w"), JOIN, "Arm " + nm, [body])
     pz = plane_z(base, "-(hdr_z - 1.6 mm)", "Header Board Front Face")
     zf = "-(hdr_z - 1.6 mm)"
     sk = new_sketch(base, pz, "Header Pads")
@@ -634,7 +640,7 @@ def build_base(base):
         box(base, s("hdr_board_w / 2 - 6 mm"), "saucer_h + 1 mm", "-(hdr_z + clearance + 2 mm)", s("hdr_board_w / 2"),
             "hdr_y0 + lip_h", "-(hdr_z + clearance)", JOIN, "Header Lip " + nm, [body])
 
-    # front main board posts, then M2 pilots at all four corners
+    # front main board posts, then M2 insert holes at all four corners
     top = plane_y(base, Y0, "Base Top")
     bx, bz = "(board_w / 2 - board_hole_inset)", "(board_l / 2 - board_hole_inset)"
     sk = new_sketch(base, top, "Main Board Posts")
@@ -642,11 +648,11 @@ def build_base(base):
         circle(sk, (x, None, bz), "post_d")
     extrude(base, all_profiles(sk), "board_y - %s" % Y0, JOIN, "Main Board Posts", [body])
     bt = plane_y(base, "board_y", "Main Board Underside")
-    sk = new_sketch(base, bt, "Main Board Pilots")
+    sk = new_sketch(base, bt, "Main Board Insert Holes")
     for x in (bx, neg(bx)):
         for z in (bz, neg(bz)):
-            circle(sk, (x, None, z), "m2_pilot_d")
-    extrude(base, all_profiles(sk), "-pilot_depth", CUT, "Main Board Pilots", [body])
+            circle(sk, (x, None, z), "m2_insert_d")
+    extrude(base, all_profiles(sk), "-m2_insert_depth", CUT, "Main Board Insert Holes", [body])
 
     # case screws and the SHT31's plug slot
     sk = new_sketch(base, under, "Case Screw Holes")
