@@ -38,7 +38,7 @@ header = {
         ("SIG", "bottom", [(15, 6), (16, 6)], False),
     ] + [({"EN": "GND", "VCC": "3V3"}.get(p, p), "bottom",
           [(c, 6 if p in ("SIG", "EN", "GND") else 7), (c, 7 if p == "EN" else 8)], False) for p, c in MUX.items()] + [
-        ("3V3", "top", [(2, 4), (2, 6), (9, 6), (9, 8)], True),    # plug-in jumper, header to header, to the mux's VCC
+        ("3V3", "top", [(2, 4), (9, 8)], True),    # plug-in jumper, header to header, to the mux's VCC
     ],
     "nets": dict({"C%d" % n: [(c, 1), (c, 2), (c, 3)] for n, c in C_COL.items()}, **{
         "3V3": [(c, 4) for c in C_COL.values()] + [(2, 4), (21, 4), (MUX["VCC"], 7), (MUX["VCC"], 8)],
@@ -170,12 +170,10 @@ class View:
             self.o.append('<circle cx="%.1f" cy="%.1f" r="%.1f" fill="#fff" stroke="#1b2420" stroke-width="1.5"/>' % (x, y, b["holes_d"] / 2 * self.k))
             self.text(x, y, b["screw"], 11)
 
-    def link(self, net, side, path, insulated):
+    def link(self, net, side, path, _insulated):
         color = COLOR.get(net[:3], PROBE)
         pts = " ".join("%.1f,%.1f" % self.at(h) for h in path)
         dash = ' stroke-dasharray="7 5"' if side == "bottom" and not self.mirror else ""
-        if insulated:
-            self.o.append('<polyline points="%s" fill="none" stroke="#fff" stroke-width="11"/>' % pts)
         self.o.append('<polyline points="%s" fill="none" stroke="%s" stroke-width="%d" stroke-linejoin="round" stroke-linecap="round"%s/>'
                       % (pts, color, 5, dash))
 
@@ -183,6 +181,16 @@ class View:
         x, y = self.at(hole)
         s = self.b["pitch"] * .17
         self.o.append('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" fill="%s" stroke="#1b2420" stroke-width="1.3"/>' % (x - s, y - s, 2 * s, 2 * s, color))
+
+    def jumper(self, net, h0, h1):
+        """A loose cable with a plug at each end, sagging past the board's edge so it doesn't read as a soldered link."""
+        pts = "M%.1f,%.1f C%.1f,%.1f %.1f,%.1f %.1f,%.1f" % (
+            *self.at(h0), *self.at((h0[0], h1[1] + 1.2)), *self.at((h1[0] - 1.4, h1[1] + 1.6)), *self.at(h1))
+        for color, width in (("#1b2420", 9), (COLOR[net], 6), ("#f3b1b1", 1.5)):
+            self.o.append('<path d="%s" fill="none" stroke="%s" stroke-width="%g"/>' % (pts, color, width))
+        for x, y in (self.at(h0), self.at(h1)):
+            self.o.append('<rect x="%.1f" y="%.1f" width="24" height="24" rx="4" fill="#1b2420"/>' % (x - 12, y - 12))
+            self.o.append('<rect x="%.1f" y="%.1f" width="8" height="8" fill="%s"/>' % (x - 4, y - 4, COLOR[net]))
 
     def wire(self, net, hole, n):
         x, y = self.at(hole)
@@ -241,7 +249,7 @@ def draw_header():
             v.box((4, 1), (19, 1), 17, "#dfe8f7")
             v.box((8, 7), (15, 7), 17, "#dfe8f7")
         for ln in b["links"]:
-            if not mirror or ln[1] == "bottom":
+            if not ln[3] and (not mirror or ln[1] == "bottom"):
                 v.link(*ln)
         for n, c in C_COL.items():
             v.pin((c, 1))
@@ -252,10 +260,10 @@ def draw_header():
             v.text(x, y - 32, "C%d" % n, 13, weight=600)
         for p, c in MUX.items():
             v.pin((c, 7))
-            v.text(v.at((c, 7))[0], y + b["h"] * v.k + 14, p, 13, weight=600)
+            v.text(v.at((c, 7))[0], y + b["h"] * v.k + 18, p, 13, weight=600)
         if not mirror:
-            v.pin((2, 4), COLOR["3V3"])
-            v.pin((9, 8), COLOR["3V3"])
+            v.jumper("3V3", (2, 4), (9, 8))
+            v.text(v.at((4, 8))[0], y + b["h"] * v.k + 24, "plug-in jumper cable, not soldered", 12, fill=COLOR["3V3"], weight=700)
             v.text(v.at((2, 3))[0], v.at((2, 3))[1] + 12, "3V3 out", 12, fill=COLOR["3V3"], weight=700)
             v.text(v.at((22, 3))[0], v.at((22, 3))[1] + 12, "3V3 in", 12, fill=COLOR["3V3"], weight=700)
             for r, s in ((3, "signal"), (5, "GND")):
