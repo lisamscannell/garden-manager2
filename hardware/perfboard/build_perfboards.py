@@ -34,16 +34,14 @@ header = {
         ("GND", "top", [(4, 5), (19, 5)], False),
         ("GND", "top", [(8, 5), (8, 6)], False),
         ("GND", "top", [(10, 5), (10, 6)], False),
-        ("GND", "top", [(17, 5), (17, 6)], False),
-        ("SIG", "bottom", [(15, 6), (16, 6)], False),
     ] + [({"EN": "GND", "VCC": "3V3"}.get(p, p), "bottom",
-          [(c, 6 if p in ("SIG", "EN", "GND") else 7), (c, 7 if p == "EN" else 8)], False) for p, c in MUX.items()] + [
+          [(c, 6 if p in ("EN", "GND") else 7), (c, 7 if p == "EN" else 8)], False) for p, c in MUX.items()] + [
         ("3V3", "top", [(2, 4), (9, 8)], True),    # plug-in jumper, header to header, to the mux's VCC
     ],
     "nets": dict({"C%d" % n: [(c, 1), (c, 2), (c, 3)] for n, c in C_COL.items()}, **{
         "3V3": [(c, 4) for c in C_COL.values()] + [(2, 4), (21, 4), (MUX["VCC"], 7), (MUX["VCC"], 8)],
-        "GND": [(c, 5) for c in C_COL.values()] + [(MUX["GND"], 7), (MUX["EN"], 7), (MUX["GND"], 8), (17, 6)],
-        "SIG": [(MUX["SIG"], 7), (MUX["SIG"], 8), (16, 6)],
+        "GND": [(c, 5) for c in C_COL.values()] + [(MUX["GND"], 7), (MUX["EN"], 7), (MUX["GND"], 8)],
+        "SIG": [(MUX["SIG"], 7), (MUX["SIG"], 8)],
         **{p: [(MUX[p], 7), (MUX[p], 8)] for p in ("S0", "S1", "S2", "S3")}}),
     # wires to the main board: hole, number
     "wires": [(net, (21, 4) if p == "VCC" else (MUX[p], 8), n) for n, (net, p) in enumerate(
@@ -268,12 +266,9 @@ def draw_header():
             v.text(v.at((22, 3))[0], v.at((22, 3))[1] + 12, "3V3 in", 12, fill=COLOR["3V3"], weight=700)
             for r, s in ((3, "signal"), (5, "GND")):
                 v.text(v.at((20, r))[0] - 12, v.at((20, r))[1], s, 13, "start", PROBE if r == 3 else COLOR[s], 700)
-            (x0, y0), (x1, _) = v.at((16, 6)), v.at((17, 6))
-            v.o.append('<ellipse cx="%.1f" cy="%.1f" rx="30" ry="11" fill="#f1c453" stroke="#1b2420"/>' % ((x0 + x1) / 2, y0))
-            v.text((x0 + x1) / 2, y0, "100 nF", 12)
             v.text(v.x + b["w"] * v.k / 2, y + b["h"] * v.k + 38, "blue dotted outline: the mux board, on 1 x 16 and 1 x 8 female sockets", 13, fill="#2f6fd6")
         else:
-            v.pin((16, 6)); v.pin((17, 6)); v.pin((2, 4)); v.pin((21, 4)); v.pin((9, 8))
+            v.pin((2, 4)); v.pin((21, 4)); v.pin((9, 8))
         for w in b["wires"]:
             v.wire(*w)
         views.append(v)
@@ -286,9 +281,9 @@ def draw_header():
         "2. Bare bus wires on top: row 4 (3V3) from column 3 to 20,", "    row 5 (GND) from column 4 to 19.", "    3V3 ends: down the hole, then one hole further out", "    underneath, to a header pin facing the mux side.",
         "3. 16 short bare wires, one per channel: solder to the", "    row 3 pin on top, then down through the row 2 hole.",
         "4. Top links from GND to row 6.",
-        "5. 100 nF capacitor, lying flat.", "6. Sockets from the top, soldered underneath. Bend each", "    row 2 wire over to its row 1 socket pin and solder it.",
-        "7. The links underneath, rows 6 to 8.",
-        "8. The wires to the main board: 3V3 on the \"in\" header,", "    the other six in row 8.", "9. A header pin at the mux's VCC (column 9, row 8), facing", "    the mux side. A plug-in jumper joins it to \"3V3 out\".",
+        "5. Sockets from the top, soldered underneath. Bend each", "    row 2 wire over to its row 1 socket pin and solder it.",
+        "6. The links underneath, rows 6 to 8.",
+        "7. The wires to the main board: 3V3 on the \"in\" header,", "    the other six in row 8.", "8. A header pin at the mux's VCC (column 9, row 8), facing", "    the mux side. A plug-in jumper joins it to \"3V3 out\".",
         "", "All four screws are clear of the mux."])
     svg(b["file"], 1560, 1180, "Header board: 58 x 21 mm, 22 x 8 holes", "Stands on edge at the back of the pot. Mux to the front, probe pins out the back.", views + [key(X, 975)], notes)
 
