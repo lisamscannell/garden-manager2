@@ -19,7 +19,7 @@ PROBE = "#c98a00"
 # insulated ones connect only at their two ends.
 
 # ---------------------------------------------------------------- header board
-C_COL = {n: 19 - n for n in range(16)}                       # mux C0 at the right, C15 at the left
+C_COL = {n: 4 + n for n in range(16)}                        # mux C0 at the left (its GND end), C15 at the right (SIG end)
 MUX = dict(zip(["SIG", "S3", "S2", "S1", "S0", "EN", "VCC", "GND"], range(15, 7, -1)))  # row 7
 header = {
     "name": "Header board", "file": "header_board.svg", "cols": 22, "rows": 8, "w": 58, "h": 21,
@@ -272,7 +272,7 @@ def draw_header():
     X = 1130
     notes = lines(X, 130, [
         "# Wires to the main board", "1: 3V3", "2: GND", "3: SIG (GPIO34)", "4: S0 (GPIO25)", "5: S1 (GPIO26)", "6: S2 (GPIO27)", "7: S3 (GPIO14)",
-        "", "# Probes", "Probe 1 = C0 (right) to probe 16 = C15 (left).", "Each probe is one column: signal, 3V3, GND.",
+        "", "# Probes", "Probe 1 = C0 (left) to probe 16 = C15 (right).", "Each probe is one column: signal, 3V3, GND.",
         "", "# Drill first (3.2 mm)", "Enlarge four of the board's own holes: columns 1 and 22,", "rows 2 and 7. Do it before cutting the short ends off.",
         "", "# Solder in this order", "1. Probe pins from below, soldered on top.",
         "2. Bare bus wires on top: row 4 (3V3) from column 3 to 20,", "    row 5 (GND) from column 4 to 19.", "    3V3 ends: down the hole, then one hole further out", "    underneath, to a header pin facing the mux side.",

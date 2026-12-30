@@ -1,6 +1,6 @@
 # Project Status
 
-**Last updated**: 2026-12-29
+**Last updated**: 2026-12-30
 
 ## Current Position
 
@@ -33,7 +33,7 @@
 
 - **Hub enclosure**: the half-pot wall version didn't fit once wired, so it was redesigned as a round table-top pot (2026-12-29, `docs/esplants/ENCLOSURE.md`). Modeled and exported; not printed yet. Measure the USB plug and the harness wires first.
 - **Shutting down the old DigitalOcean copy**: compare its data with the live site one last time first.
-- **ESPlants**: the hub is live, but no probes are calibrated or assigned yet. Its docs stay in `docs/esplants/`, because they cover hardware and firmware too.
+- **ESPlants**: the assembled hub is live, downstairs where WiFi is strong (-48 dBm; it dropped off upstairs). Channel 15 is calibrated, on a test plant; 0, 14 and 15 read correctly (2026-12-30), the rest are untested in the final build. From behind, channel 0 is at the left: the header board drawing had the order backwards. Its docs stay in `docs/esplants/`, because they cover hardware and firmware too.
 
 ## Next Up
 

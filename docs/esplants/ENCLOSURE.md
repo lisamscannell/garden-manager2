@@ -41,7 +41,7 @@ axis, inside the 60 mm rim. Both boards are used as already soldered.
 
 - **Header board:** stands on edge at the back, mux to the front, probe pins
   pointing out the back. Its **row 8 (the wires to the main board) is at the top**.
-  Seen from behind, probe **channel 0 is at the right**, 15 at the left, and on
+  Seen from behind, probe **channel 0 is at the left**, 15 at the right, and on
   each plug **signal is at the bottom**, GND at the top.
 - It slides behind a 2 mm lip at its bottom corners (lean its top back a little,
   over the lip) and is held by two screws in its upper holes. It rests on four
@@ -106,7 +106,7 @@ measured from the board edges with the pins as shown in the photo.
 
 | Board | Outline | Holes | Sensor / notes |
 |---|---|---|---|
-| CD74HC4067 mux (blue, "V599") | 40.6 x 17.8 | Two, about 3 mm, on the 8-pin (right) side: 2.5 from the right edge, 2.5 from top and bottom, 35 apart | C0 to C15 down the left edge; SIG, S3 to S0, EN, VCC, GND on the right |
+| CD74HC4067 mux (blue, "V599") | 40.6 x 17.8 | Two, about 3 mm, on the 8-pin (right) side: 2.5 from the right edge, 2.5 from top and bottom, 35 apart | C15 to C0 down the left edge; SIG, S3 to S0, EN, VCC, GND down the right, so C0 is at the GND end (corrected 2026-12-30: it was noted the other way round) |
 | SHT31-D (purple) | about 12.5 x 11.2 | One, about 2.2 mm (M2): 3.0 from the right edge, 2.9 from the top | Pins VIN, GND, SCL, SDA down the left edge; sensor about 7.6 from the left, 8.0 from the top; two extra pads lower right |
 | VEML7700 (blue, Adafruit-style) | about 16.3 x 16.6 | Two, about 2.5 mm, on the left edge: 2.1 from the left, 2.2 from top and bottom, 11 apart | Pins SDA, SCL, GND, 3Vo, VIN down the right edge; sensor window about 7.7 from the left (8.7 in the photo, corrected after the first print), 7.4 from the top |
 
