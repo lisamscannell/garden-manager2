@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1660 1270" width="1660" height="1270" font-family="Segoe UI, Arial, sans-serif">
 <rect width="100%" height="100%" fill="#fff"/>
 <text x="40.0" y="36.0" font-size="24" text-anchor="start" fill="#1b2420" font-weight="700" dominant-baseline="central">Main board: 50 x 70 mm, 18 x 24 holes</text>
-<text x="40.0" y="64.0" font-size="14" text-anchor="start" fill="#5d6b63" font-weight="400" dominant-baseline="central">Stands upright behind the OLED, USB end down.</text>
+<text x="40.0" y="64.0" font-size="14" text-anchor="start" fill="#5d6b63" font-weight="400" dominant-baseline="central">Lies flat above the header board, USB end to the back.</text>
 <text x="60.0" y="1060.0" font-size="15" text-anchor="start" fill="#1b2420" font-weight="700" dominant-baseline="central">Wires to the header board</text>
 <text x="60.0" y="1083.0" font-size="14" text-anchor="start" fill="#1b2420" font-weight="400" dominant-baseline="central">1: 3V3,  2: GND,  3: SIG (GPIO34)</text>
 <text x="60.0" y="1106.0" font-size="14" text-anchor="start" fill="#1b2420" font-weight="400" dominant-baseline="central">4: S0 (GPIO25),  5: S1 (GPIO26)</text>
@@ -19,7 +19,7 @@
 <text x="910.0" y="1060.0" font-size="15" text-anchor="start" fill="#1b2420" font-weight="700" dominant-baseline="central">Before soldering</text>
 <text x="910.0" y="1083.0" font-size="14" text-anchor="start" fill="#1b2420" font-weight="400" dominant-baseline="central">Check your ESP32's labels against this pin order,</text>
 <text x="910.0" y="1106.0" font-size="14" text-anchor="start" fill="#1b2420" font-weight="400" dominant-baseline="central">and that its two pin rows are 9 holes (22.9 mm) apart.</text>
-<text x="910.0" y="1129.0" font-size="14" text-anchor="start" fill="#1b2420" font-weight="400" dominant-baseline="central">No cutting or drilling: M2 x 8 screws in its own holes.</text>
+<text x="910.0" y="1129.0" font-size="14" text-anchor="start" fill="#1b2420" font-weight="400" dominant-baseline="central">No cutting or drilling: M2 x 4 screws in its own holes.</text>
 <text x="910.0" y="1152.0" font-size="14" text-anchor="start" fill="#1b2420" font-weight="400" dominant-baseline="central">Keep the GND bus off the ESP32 pins beside it.</text>
 <text x="910.0" y="1175.0" font-size="14" text-anchor="start" fill="#1b2420" font-weight="400" dominant-baseline="central">All links are underneath; none of them cross.</text>
 <text x="910.0" y="1198.0" font-size="14" text-anchor="start" fill="#1b2420" font-weight="400" dominant-baseline="central">The left and right GND join inside the ESP32 board.</text>
@@ -506,7 +506,7 @@
 <text x="153.6" y="973.1" font-size="11" text-anchor="middle" fill="#1b2420" font-weight="400" dominant-baseline="central">M2</text>
 <circle cx="696.9" cy="973.1" r="11.8" fill="#fff" stroke="#1b2420" stroke-width="1.5"/>
 <text x="696.9" y="973.1" font-size="11" text-anchor="middle" fill="#1b2420" font-weight="400" dominant-baseline="central">M2</text>
-<text x="130.0" y="124.0" font-size="17" text-anchor="start" fill="#1b2420" font-weight="700" dominant-baseline="central">Component side, seen from the front of the pot</text>
+<text x="130.0" y="124.0" font-size="17" text-anchor="start" fill="#1b2420" font-weight="700" dominant-baseline="central">Component side, seen from above, front of the pot at the top</text>
 <rect x="276.3" y="314.4" width="298.0" height="658.0" rx="4" fill="none" stroke="#2f6fd6" stroke-dasharray="3 4" fill-opacity="1"/>
 <rect x="278.3" y="376.4" width="24.0" height="564.0" rx="4" fill="#dfe8f7" stroke="#5d6b63" stroke-dasharray="" fill-opacity="1"/>
 <rect x="548.3" y="376.4" width="24.0" height="564.0" rx="4" fill="#dfe8f7" stroke="#5d6b63" stroke-dasharray="" fill-opacity="1"/>

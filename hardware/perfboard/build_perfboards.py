@@ -26,22 +26,27 @@ header = {
     "pitch": 44, "post": 8, "holes_d": 3.2, "screw": "M3", "drill": [(29 + i * 10.5 * 2.54, 10.5 + j * 2.5 * 2.54) for i in (-1, 1) for j in (-1, 1)],  # columns 1 and 22, rows 2 and 7
     "links": [("C%d" % n, "top", [(c, 3), (c, 2)], False) for n, c in C_COL.items()] + [
         ("C%d" % n, "bottom", [(c, 2), (c, 1)], False) for n, c in C_COL.items()] + [
-        ("3V3", "top", [(4, 4), (19, 4)], False),
+        # the 3V3 bus runs one hole past the channels at both ends, then one more underneath to a
+        # header pin facing the mux side: 3V3 comes in at one end and leaves at the other for the mux
+        ("3V3", "top", [(3, 4), (20, 4)], False),
+        ("3V3", "bottom", [(20, 4), (21, 4)], False),
+        ("3V3", "bottom", [(3, 4), (2, 4)], False),
         ("GND", "top", [(4, 5), (19, 5)], False),
         ("GND", "top", [(8, 5), (8, 6)], False),
         ("GND", "top", [(10, 5), (10, 6)], False),
-        ("3V3", "top", [(9, 4), (9, 6)], True),
         ("GND", "top", [(17, 5), (17, 6)], False),
         ("SIG", "bottom", [(15, 6), (16, 6)], False),
     ] + [({"EN": "GND", "VCC": "3V3"}.get(p, p), "bottom",
-          [(c, 6 if p in ("SIG", "EN", "VCC", "GND") else 7), (c, 7 if p == "EN" else 8)], False) for p, c in MUX.items()],
+          [(c, 6 if p in ("SIG", "EN", "GND") else 7), (c, 7 if p == "EN" else 8)], False) for p, c in MUX.items()] + [
+        ("3V3", "top", [(2, 4), (2, 6), (9, 6), (9, 8)], True),    # loose wire to the mux's VCC
+    ],
     "nets": dict({"C%d" % n: [(c, 1), (c, 2), (c, 3)] for n, c in C_COL.items()}, **{
-        "3V3": [(c, 4) for c in C_COL.values()] + [(MUX["VCC"], 7), (MUX["VCC"], 8)],
+        "3V3": [(c, 4) for c in C_COL.values()] + [(2, 4), (21, 4), (MUX["VCC"], 7), (MUX["VCC"], 8)],
         "GND": [(c, 5) for c in C_COL.values()] + [(MUX["GND"], 7), (MUX["EN"], 7), (MUX["GND"], 8), (17, 6)],
         "SIG": [(MUX["SIG"], 7), (MUX["SIG"], 8), (16, 6)],
         **{p: [(MUX[p], 7), (MUX[p], 8)] for p in ("S0", "S1", "S2", "S3")}}),
     # wires to the main board: hole, number
-    "wires": [(net, (MUX[p], 8), n) for n, (net, p) in enumerate(
+    "wires": [(net, (21, 4) if p == "VCC" else (MUX[p], 8), n) for n, (net, p) in enumerate(
         (("3V3", "VCC"), ("GND", "GND"), ("SIG", "SIG"), ("S0", "S0"), ("S1", "S1"), ("S2", "S2"), ("S3", "S3")), 1)],
 }
 
@@ -227,7 +232,7 @@ def draw_header():
     for y, mirror in ((190, False), (725, True)):
         v = View(b, 70, y, mirror)
         v.board()
-        v.text(70, y - 64, "Underside (board flipped left to right)" if mirror else "Top side (mux side), seen from above, back of the pot at the top", 17, "start", weight=700)
+        v.text(70, y - 64, "Underside (board flipped left to right)" if mirror else "Mux side (in the pot it stands the other way up: row 8 at the top)", 17, "start", weight=700)
         if mirror:
             v.box((4, 3), (19, 5), 20, "#d9e1db")
             v.text(*[(p + q) / 2 for p, q in zip(v.at((11, 4)), v.at((12, 4)))], "3 x 16 probe pins, pointing at you", 15)
@@ -249,14 +254,17 @@ def draw_header():
             v.pin((c, 7))
             v.text(v.at((c, 7))[0], y + b["h"] * v.k + 14, p, 13, weight=600)
         if not mirror:
-            for r, s in ((3, "signal"), (4, "3V3"), (5, "GND")):
+            v.pin((2, 4), COLOR["3V3"])
+            v.text(v.at((2, 3))[0], v.at((2, 3))[1] + 12, "3V3 out", 12, fill=COLOR["3V3"], weight=700)
+            v.text(v.at((22, 3))[0], v.at((22, 3))[1] + 12, "3V3 in", 12, fill=COLOR["3V3"], weight=700)
+            for r, s in ((3, "signal"), (5, "GND")):
                 v.text(v.at((20, r))[0] - 12, v.at((20, r))[1], s, 13, "start", PROBE if r == 3 else COLOR[s], 700)
             (x0, y0), (x1, _) = v.at((16, 6)), v.at((17, 6))
             v.o.append('<ellipse cx="%.1f" cy="%.1f" rx="30" ry="11" fill="#f1c453" stroke="#1b2420"/>' % ((x0 + x1) / 2, y0))
             v.text((x0 + x1) / 2, y0, "100 nF", 12)
             v.text(v.x + b["w"] * v.k / 2, y + b["h"] * v.k + 38, "blue dotted outline: the mux board, on 1 x 16 and 1 x 8 female sockets", 13, fill="#2f6fd6")
         else:
-            v.pin((16, 6)); v.pin((17, 6))
+            v.pin((16, 6)); v.pin((17, 6)); v.pin((2, 4)); v.pin((21, 4))
         for w in b["wires"]:
             v.wire(*w)
         views.append(v)
@@ -266,14 +274,14 @@ def draw_header():
         "", "# Probes", "Probe 1 = C0 (right) to probe 16 = C15 (left).", "Each probe is one column: signal, 3V3, GND.",
         "", "# Drill first (3.2 mm)", "Enlarge four of the board's own holes: columns 1 and 22,", "rows 2 and 7. Do it before cutting the short ends off.",
         "", "# Solder in this order", "1. Probe pins from below, soldered on top.",
-        "2. Bare bus wires on top: row 4 (3V3), row 5 (GND).",
+        "2. Bare bus wires on top: row 4 (3V3) from column 3 to 20,", "    row 5 (GND) from column 4 to 19.", "    3V3 ends: down the hole, then one hole further out", "    underneath, to a header pin facing the mux side.",
         "3. 16 short bare wires, one per channel: solder to the", "    row 3 pin on top, then down through the row 2 hole.",
-        "4. Top links to row 6. The red one is insulated:", "    it crosses the GND bus.",
+        "4. Top links from GND to row 6.",
         "5. 100 nF capacitor, lying flat.", "6. Sockets from the top, soldered underneath. Bend each", "    row 2 wire over to its row 1 socket pin and solder it.",
         "7. The links underneath, rows 6 to 8.",
-        "8. The seven wires into row 8 from the top. They go", "    straight up in front of the mux.",
+        "8. The wires to the main board: 3V3 on the \"in\" header,", "    the other six in row 8.", "9. A loose wire from the \"out\" header to the mux's VCC.",
         "", "All four screws are clear of the mux."])
-    svg(b["file"], 1560, 1180, "Header board: 58 x 21 mm, 22 x 8 holes", "Lies flat above the pot floor. Mux on top, probe pins underneath.", views + [key(X, 975)], notes)
+    svg(b["file"], 1560, 1180, "Header board: 58 x 21 mm, 22 x 8 holes", "Stands on edge at the back of the pot. Mux to the front, probe pins out the back.", views + [key(X, 975)], notes)
 
 
 def draw_main():
@@ -283,7 +291,7 @@ def draw_main():
         y = 170
         v = View(b, x, y, mirror)
         v.board()
-        v.text(x, y - 46, "Underside (board flipped left to right)" if mirror else "Component side, seen from the front of the pot", 17, "start", weight=700)
+        v.text(x, y - 46, "Underside (board flipped left to right)" if mirror else "Component side, seen from above, front of the pot at the top", 17, "start", weight=700)
         if not mirror:
             v.box((EL, 4), (ER, 25), 14, "none", "#2f6fd6", "3 4")
             v.box((EL, 6), (EL, 24), 12, "#dfe8f7")
@@ -336,8 +344,8 @@ def draw_main():
         "the OLED, not to the pin order: theirs differs.", "3V3 goes to VIN on the sensors, VCC on the OLED.", "SDA = GPIO21, SCL = GPIO22."])
     notes += lines(910, 1060, [
         "# Before soldering", "Check your ESP32's labels against this pin order,", "and that its two pin rows are 9 holes (22.9 mm) apart.",
-        "No cutting or drilling: M2 x 8 screws in its own holes.", "Keep the GND bus off the ESP32 pins beside it.", "All links are underneath; none of them cross.", "The left and right GND join inside the ESP32 board."])
-    svg(b["file"], 1660, 1270, "Main board: 50 x 70 mm, 18 x 24 holes", "Stands upright behind the OLED, USB end down.", views + [key(1290, 1060)], notes)
+        "No cutting or drilling: M2 x 4 screws in its own holes.", "Keep the GND bus off the ESP32 pins beside it.", "All links are underneath; none of them cross.", "The left and right GND join inside the ESP32 board."])
+    svg(b["file"], 1660, 1270, "Main board: 50 x 70 mm, 18 x 24 holes", "Lies flat above the header board, USB end to the back.", views + [key(1290, 1060)], notes)
 
 
 for board in (header, main):
