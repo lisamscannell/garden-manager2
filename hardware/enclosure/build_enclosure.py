@@ -82,6 +82,8 @@ PARAMS = [
     ("hdr_pad_h", "3 mm", "Pads hold the board this far off its uprights, clear of solder joints"),
     ("up_x0", "21 mm", "Uprights, inner side: clear of the mux"),
     ("up_t", "10 mm", "Uprights, front to back"),
+    ("end_pin_x", "9.5 * 2.54 mm", "3V3 in and out header pins on the mux side, left/right: columns 2 and 21, in the probe pins' middle row"),
+    ("end_gap", "1.2 mm", "Room around those connectors in the uprights' notches"),
     ("lip_h", "2 mm", "Lip behind the header board's bottom edge"),
     # ---- main board, lying flat, USB to the back ----
     ("board_w", "50 mm", "Main protoboard width (50 x 70 board, used uncut)"),
@@ -635,6 +637,14 @@ def build_base(base):
     for x in ("hdr_hole_x", neg("hdr_hole_x")):
         circle(sk, (x, "hdr_cy + hdr_hole_dy", zf), "insert_hole_d")
     extrude(base, all_profiles(sk), "insert_depth + 1 mm", CUT, "Header Insert Holes", [body])
+    # notches for the 3V3 in and out connectors, open toward the mux; the top slopes 45 deg to print without support
+    sk = new_sketch(base, pz, "Connector Notches")
+    xi, xo = "(up_x0 - 0.5 mm)", "(end_pin_x + 1.27 mm + end_gap)"
+    ylo, yhi = "(probe_y - 1.27 mm - end_gap)", "(probe_y + 1.27 mm + end_gap)"
+    for s in (lambda e: e, neg):
+        polyline(sk, [(s(xi), ylo, zf), (s(xo), ylo, zf), (s(xo), yhi, zf),
+                      (s(xi), "%s + %s - %s" % (yhi, xo, xi), zf)])
+    extrude(base, all_profiles(sk), "hdr_pad_h + up_t + 1 mm", CUT, "Connector Notches", [body])
     # lip behind the board's bottom corners: the board drops in behind it, the two upper screws do the rest
     for nm, s in (("Right", lambda e: e), ("Left", neg)):
         box(base, s("hdr_board_w / 2 - 6 mm"), "saucer_h + 1 mm", "-(hdr_z + clearance + 2 mm)", s("hdr_board_w / 2"),
@@ -783,6 +793,9 @@ def build_ref(ref):
         ("Mux on Sockets", neg(w), "hdr_cy - 1.27 mm - 8.9 mm", f, w, "hdr_cy - 1.27 mm + 8.9 mm", "-(hdr_z - 14.1 mm)"),
         ("Header Screw Right", "hdr_hole_x - 2.85 mm", "hdr_cy + hdr_hole_dy - 2.85 mm", "-(hdr_z + 1.7 mm)", "hdr_hole_x + 2.85 mm", "hdr_cy + hdr_hole_dy + 2.85 mm", b),
         ("Header Screw Left", "-(hdr_hole_x + 2.85 mm)", "hdr_cy + hdr_hole_dy - 2.85 mm", "-(hdr_z + 1.7 mm)", "-(hdr_hole_x - 2.85 mm)", "hdr_cy + hdr_hole_dy + 2.85 mm", b),
+        ("3V3 Plug Right", "end_pin_x - 1.27 mm", "probe_y - 1.27 mm", f, "end_pin_x + 1.27 mm", "probe_y + 1.27 mm", "-(hdr_z - 18.1 mm)"),
+        ("3V3 Plug Left", "-(end_pin_x + 1.27 mm)", "probe_y - 1.27 mm", f, "-(end_pin_x - 1.27 mm)", "probe_y + 1.27 mm", "-(hdr_z - 18.1 mm)"),
+        ("Mux VCC Plug", "5.08 mm", "hdr_cy + 3 * 2.54 mm + 0.05 mm", f, "7.62 mm", "hdr_cy + 4 * 2.54 mm", "-(hdr_z - 18.1 mm)"),
         ("Main Board", neg("board_w / 2"), "board_y", neg("board_l / 2"), "board_w / 2", "board_y + 1.6 mm", "board_l / 2"),
         ("ESP32", "-13 mm", esp, "-(board_l / 2 - 3.3 mm)", "13 mm", "%s + 5.1 mm" % esp, "58.3 mm - board_l / 2"),
         ("USB Plug", "-5.5 mm", "%s - 0.4 mm" % esp, "-(board_l / 2 + 25 mm)", "5.5 mm", "%s + 6.6 mm" % esp, "-(board_l / 2 - 2.8 mm)"),

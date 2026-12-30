@@ -46,6 +46,10 @@ axis, inside the 60 mm rim. Both boards are used as already soldered.
 - It slides behind a 2 mm lip at its bottom corners (lean its top back a little,
   over the lip) and is held by two screws in its upper holes. It rests on four
   3 mm pads that keep its solder joints off the uprights. The lower two holes are unused.
+- **3V3 wiring as built (2026-12-30):** two header pins face the mux side at columns 2
+  and 21, joined to the ends of the probes' 3V3 row. The ESP32 plugs onto one; a
+  plug-in jumper runs from the other to the header at the mux's VCC. A notch in each
+  upright (`end_pin_x`, `end_gap`) makes room for the connector and its wire.
 - **Main board:** lies flat above it, USB end to the back, ESP32 antenna to the
   front. 15 mm between the two boards for the 7 harness wires. Four M2 x 3 heat-set
   inserts and M2 x 4 screws hold it. The holes are 2.8 mm (`m2_insert_d`), the best fit
@@ -257,7 +261,7 @@ The button comes with its own nut.
 ## Status (2026-12-29): modeled, not printed yet
 
 Checked in Fusion:
-- 201 timeline features healthy, every sketch fully constrained, five printed
+- all timeline features healthy, every sketch fully constrained, five printed
   parts of one solid each;
 - no overlaps between the parts and the stand-ins. Tightest gaps: mux to the
   uprights 0.7 mm, SHT31 plugs to their slot 0.7, probe plugs to the slot 2.2,
